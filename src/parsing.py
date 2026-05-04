@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/04 16:38:35 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/04 16:58:16 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -78,7 +78,7 @@ class Connection(BaseModel):
         return origin, destination
 
 
-class Map():
+class MapParser():
     """Container for map nodes and connections with parsing helpers.
 
     The Map stores nodes, connections, the entry and exit node names, and
