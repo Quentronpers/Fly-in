@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 08:53:17 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 12:35:45 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 14:46:34 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -34,8 +34,15 @@ class FlightNetwork():
         self.entry_node = entry_node
         self.exit_node = exit_node
         self.graph: dict[str, list[str]] = {}
+        self.grid_spacing = 8
+        self._expand_grid()
         self._build_graph()
-        self.rasterize_all_connections()
+        self._rasterize_all_connections()
+
+    def _expand_grid(self) -> None:
+        for node in self.nodes.values():
+            node.x_coordinate *= self.grid_spacing
+            node.y_coordinate *= self.grid_spacing
 
     def _build_graph(self) -> None:
         """Construct an adjacency list representation of the network."""
@@ -58,7 +65,7 @@ class FlightNetwork():
         max_y = max(node.y_coordinate for node in self.nodes.values())
         return max_x, max_y
 
-    def rasterize_all_connections(self) -> None:
+    def _rasterize_all_connections(self) -> None:
         """Calculate the rasterized path between two nodes
         using Bresenham's algorithm.
 
@@ -87,10 +94,14 @@ class FlightNetwork():
                 if x1 == x2 and y1 == y2:
                     break
                 err2 = err * 2
-                if err2 > -dy:
+                move_x = err2 > -dy
+                move_y = err2 < dx
+                if move_x:
                     err -= dy
                     x1 += sx
-                if err2 < dx:
+                if move_x and move_y:
+                    path.append((x1, y1))
+                if move_y:
                     err += dx
                     y1 += sy
             connection.path_tiles = path

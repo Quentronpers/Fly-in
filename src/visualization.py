@@ -6,12 +6,48 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 11:46:35 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 15:32:56 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
+import random
 import arcade
 from src.flight_network import FlightNetwork
+
+
+class LavaTile(arcade.Sprite):
+
+    def __init__(self, animation_frames: list[arcade.Texture], scale: float):
+        self.frames = animation_frames
+        self.current_frame_index = 0
+        super().__init__(self.frames[self.current_frame_index], scale=scale)
+        self.time_counter = 0.0
+        self.animation_speed = 0.2
+        self.is_resting = True
+        self.rest_timer = 0.0
+        self.rest_duration = random.uniform(0.0, 40.0)
+
+    def update_animation(self, delta_time: float = 1 / 60) -> None:
+        if self.is_resting:
+            self.rest_timer += delta_time
+            if self.rest_timer >= self.rest_duration:
+                self.is_resting = False
+                self.rest_timer = 0.0
+                self.time_counter = 0.0
+                self.current_frame_index = 1
+                self.texture = self.frames[self.current_frame_index]
+        else:
+            self.time_counter += delta_time
+            if self.time_counter >= self.animation_speed:
+                self.time_counter -= self.animation_speed
+                self.current_frame_index += 1
+                if self.current_frame_index >= len(self.frames):
+                    self.current_frame_index = 0
+                    self.is_resting = True
+                    self.texture = self.frames[0]
+                    self.rest_duration = random.uniform(20.0, 40.0)
+                else:
+                    self.texture = self.frames[self.current_frame_index]
 
 
 class Visualization(arcade.Window):
@@ -20,37 +56,99 @@ class Visualization(arcade.Window):
                  width: int = 800,
                  height: int = 600,
                  title: str = "Fly-in"):
-        super().__init__(width, height, title)
-        self.origin_x = self.width / 10
-        self.origin_y = self.height / 2
-        self.scale_factor_x = self.width / (flight_network.max_coord()[0] + 1)
-        self.scale_factor_y = self.height / (flight_network.max_coord()[1] + 1)
+        super().__init__(width, height, title, resizable=True)
         self.flight_network = flight_network
-        self.textures: dict[str, arcade.Texture] = self._load_tiles()
+        self.textures: dict[str, arcade.Texture | list[arcade.Texture]] \
+            = self._load_tiles()
+        self.road_sprites: arcade.SpriteList[arcade.Sprite] \
+            = arcade.SpriteList()
+        self.hub_sprites: arcade.SpriteList[arcade.Sprite] \
+            = arcade.SpriteList()
+        self.lava_sprites: arcade.SpriteList[LavaTile] \
+            = arcade.SpriteList()
+        self.contour_sprites: arcade.SpriteList[arcade.Sprite] \
+            = arcade.SpriteList()
+        self.on_resize(width, height)
 
-    def _load_tiles(self) -> dict[str, arcade.Texture]:
+    def _parse_color(self, color_name: str) -> tuple[int, int, int]:
+        color_upper = color_name.upper()
+
+        raw_color = None
+        if hasattr(arcade.color, color_upper):
+            raw_color = getattr(arcade.color, color_upper)
+        elif hasattr(arcade.csscolor, color_upper):
+            raw_color = getattr(arcade.csscolor, color_upper)
+        else:
+            raw_color = arcade.color.WHITE
+
+        return (int(raw_color[0]), int(raw_color[1]), int(raw_color[2]))
+
+    def _load_tiles(self) -> dict[str, arcade.Texture | list[arcade.Texture]]:
         """Load tile sprites for different zone types."""
 
         master_road_tile_set = arcade.load_texture(
-            "../inc/topdown_assets/Tiles/Tiles.png")
+            "./inc/topdown_assets/Tiles/Tiles.png")
         master_lava_tile_set = arcade.load_texture(
-            "../inc/topdown_assets/Tiles/Lava.png")
-        textures = {}
+            "./inc/topdown_assets/Tiles/Lava.png")
+        textures: dict[str, arcade.Texture | list[arcade.Texture]] = {}
 
         textures["road"] = master_road_tile_set.crop(x=352, y=64,
                                                      width=32, height=32)
         textures["hub"] = master_road_tile_set.crop(x=384, y=0,
-                                                    width=64, height=64)
-        textures["lava"] = master_lava_tile_set.crop(x=288, y=0,
-                                                     width=32, height=32)
+                                                    width=96, height=96)
+        lava_frames = []
+        for i in range(10):
+            frame = master_lava_tile_set.crop(x=i * 32, y=0,
+                                              width=32, height=32)
+            lava_frames.append(frame)
+        textures["lava"] = lava_frames
 
         return textures
-    
-    def _setup_map(self, flight_network: FlightNetwork) -> None:
+
+    def _setup_map(self) -> None:
         """Set up the map visualization based on the flight network."""
-        for tile_x, tyle_y in flight_network.connection_rasterisation()
-            
-        pass
+        for y in range(0, int(self.height / self.tile_size) + 1):
+            for x in range(0, int(self.width / self.tile_size) + 1):
+                lava_tex = self.textures["lava"]
+                if isinstance(lava_tex, list):
+                    lava_sprite = LavaTile(lava_tex, scale=self.sprite_scale)
+                    lava_sprite.center_x = (x * self.tile_size) + \
+                        (self.tile_size / 2)
+                    lava_sprite.center_y = (y * self.tile_size) + \
+                        (self.tile_size / 2)
+                    self.lava_sprites.append(lava_sprite)
+
+        for connection in self.flight_network.raw_connections:
+
+            if connection.path_tiles:
+                for tile_x, tile_y in connection.path_tiles:
+                    road_tex = self.textures["road"]
+                    if isinstance(road_tex, arcade.Texture):
+                        road_sprite = arcade.Sprite(road_tex,
+                                                    scale=self.sprite_scale)
+                        road_sprite.center_x, road_sprite.center_y = \
+                            self._get_pixel_coordinates(tile_x, tile_y)
+                        self.road_sprites.append(road_sprite)
+
+        for node in self.flight_network.nodes.values():
+            if node.color:
+                color_rgb = self._parse_color(node.color)
+                contour_sprite = arcade.SpriteSolidColor(
+                    width=int(self.tile_size * 3.5),
+                    height=int(self.tile_size * 3.5),
+                    color=color_rgb + (128,))
+                contour_sprite.center_x, contour_sprite.center_y = \
+                    self._get_pixel_coordinates(node.x_coordinate,
+                                                node.y_coordinate)
+                self.contour_sprites.append(contour_sprite)
+            hub_tex = self.textures["hub"]
+            if isinstance(hub_tex, arcade.Texture):
+                hub_sprite = arcade.Sprite(hub_tex,
+                                           scale=self.sprite_scale)
+                hub_sprite.center_x, hub_sprite.center_y = \
+                    self._get_pixel_coordinates(node.x_coordinate,
+                                                node.y_coordinate)
+            self.hub_sprites.append(hub_sprite)
 
     def _get_pixel_coordinates(self,
                                x: float,
@@ -60,31 +158,39 @@ class Visualization(arcade.Window):
         Args:
             x: The x coordinate in map units.
             y: The y coordinate in map units."""
-        screen_x = self.origin_x + x * self.scale_factor_x
-        screen_y = self.origin_y + y * self.scale_factor_y
+        screen_x = self.origin_x + (x * self.tile_size) + (self.tile_size / 2)
+        screen_y = self.origin_y + (y * self.tile_size) + (self.tile_size / 2)
         return screen_x, screen_y
 
-    def on_draw(self):
+    def on_resize(self, width: int, height: int) -> None:
+        super().on_resize(width, height)
+        self.road_sprites.clear()
+        self.hub_sprites.clear()
+        self.lava_sprites.clear()
+        self.contour_sprites.clear()
+        max_x, max_y = self.flight_network.max_coord()
+        graph_width_tiles = max_x + 1
+        graph_height_tiles = max_y + 1
+        screen_width_tiles = graph_width_tiles + 4
+        screen_height_tiles = graph_height_tiles + 4
+        max_pixels_per_tile_x = width / screen_width_tiles
+        max_pixels_per_tile_y = height / screen_height_tiles
+        self.tile_size = min(max_pixels_per_tile_x, max_pixels_per_tile_y)
+        self.sprite_scale = self.tile_size / 32.0
+        actual_graph_pixel_width = graph_width_tiles * self.tile_size
+        actual_graph_pixel_height = graph_height_tiles * self.tile_size
+        self.origin_x = (width - actual_graph_pixel_width) / 2
+        self.origin_y = (height - actual_graph_pixel_height) / 2
+        self._setup_map()
+
+    def on_draw(self) -> None:
         """Render the flight network visualization."""
         self.clear()
-        # Draw connections
-        for connection in self.flight_network.raw_connections:
-            origin_name, destination_name = connection.link
-            origin_node = self.flight_network.nodes[origin_name]
-            destination_node = self.flight_network.nodes[destination_name]
-            arcade.draw_line(
-                *self._get_pixel_coordinates(origin_node.x_coordinate,
-                                             origin_node.y_coordinate),
-                *self._get_pixel_coordinates(destination_node.x_coordinate,
-                                             destination_node.y_coordinate),
-                arcade.color.GRAY, 2
-            )
-        # Draw nodes
-        for node in self.flight_network.nodes.values():
-            color = arcade.color.GREEN if node.zone_type == "normal"\
-                else arcade.color.RED
-            arcade.draw_circle_filled(
-                *self._get_pixel_coordinates(node.x_coordinate,
-                                             node.y_coordinate),
-                10, color
-            )
+        self.lava_sprites.draw()
+        self.road_sprites.draw()
+        self.contour_sprites.draw()
+        self.hub_sprites.draw()
+
+    def on_update(self, delta_time: float) -> None:
+        """Update the animation state of lava tiles."""
+        self.lava_sprites.update_animation(delta_time)

@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 11:35:33 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 15:37:38 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -86,13 +86,25 @@ class MapParser():
     the total number of drones. It provides methods to load a textual map
     file and parse its directives.
     """
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize empty containers for nodes and connections."""
         self.nodes: dict[str, MapNode] = {}
         self.connections: list[Connection] = []
         self.entry_node: str | None = None
         self.exit_node: str | None = None
         self.drone_number: int | None = None
+
+    def get_entry_node(self) -> str:
+        """Type-safe getter for the entry node."""
+        if self.entry_node is None:
+            raise ValueError("Map error: start_hub is missing!")
+        return self.entry_node
+
+    def get_exit_node(self) -> str:
+        """Type-safe getter for the exit node."""
+        if self.exit_node is None:
+            raise ValueError("Map error: end_hub is missing!")
+        return self.exit_node
 
     def load_from_file(self, filepath: str) -> None:
         """Load and parse map definitions from a file.
@@ -179,7 +191,8 @@ class MapParser():
         elif line.startswith("connection"):
             origin, destination = line.split()[1].split("-")
             if len(line.split()) > 2:
-                max_link_capacity = int(line.split()[2].split("=")[1])
+                raw_capacity = line.split()[2].strip("[]")
+                max_link_capacity = int(raw_capacity.split("=")[1])
                 self.connections.append(Connection(
                     link=(origin, destination),
                     max_link_capacity=max_link_capacity
