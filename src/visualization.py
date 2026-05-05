@@ -6,12 +6,13 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 15:46:27 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 16:41:01 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
 import random
 import arcade
+import math
 from src.flight_network import FlightNetwork
 
 
@@ -84,6 +85,11 @@ class Visualization(arcade.Window):
             = arcade.SpriteList()
         self.contour_sprites: arcade.SpriteList[arcade.Sprite] \
             = arcade.SpriteList()
+        self.road_shadows: arcade.SpriteList[arcade.Sprite] \
+            = arcade.SpriteList()
+        self.hub_shadows: arcade.SpriteList[arcade.Sprite] \
+            = arcade.SpriteList()
+        self.elapsed_time: float = 0.0
         self.on_resize(width, height)
 
     def _parse_color(self, color_name: str) -> tuple[int, int, int]:
@@ -148,6 +154,17 @@ class Visualization(arcade.Window):
                                                     scale=self.sprite_scale)
                         road_sprite.center_x, road_sprite.center_y = \
                             self._get_pixel_coordinates(tile_x, tile_y)
+                        shadow_tex = self.textures["road"]
+                        if isinstance(shadow_tex, arcade.Texture):
+                            shadow = arcade.Sprite(shadow_tex,
+                                                   scale=self.sprite_scale)
+                            shadow.center_x = road_sprite.center_x \
+                                + (10 * self.sprite_scale)
+                            shadow.center_y = road_sprite.center_y \
+                                - (10 * self.sprite_scale)
+                            shadow.color = (0, 0, 0)
+                            shadow.alpha = 100
+                            self.road_shadows.append(shadow)
                         self.road_sprites.append(road_sprite)
 
         for node in self.flight_network.nodes.values():
@@ -168,7 +185,17 @@ class Visualization(arcade.Window):
                 hub_sprite.center_x, hub_sprite.center_y = \
                     self._get_pixel_coordinates(node.x_coordinate,
                                                 node.y_coordinate)
-            self.hub_sprites.append(hub_sprite)
+                shadow_tex = self.textures["hub"]
+                if isinstance(shadow_tex, arcade.Texture):
+                    shadow = arcade.Sprite(shadow_tex, scale=self.sprite_scale)
+                    shadow.center_x = hub_sprite.center_x \
+                        + (10 * self.sprite_scale)
+                    shadow.center_y = hub_sprite.center_y \
+                        - (10 * self.sprite_scale)
+                    shadow.color = (0, 0, 0)
+                    shadow.alpha = 100
+                    self.hub_shadows.append(shadow)
+                self.hub_sprites.append(hub_sprite)
 
     def _get_pixel_coordinates(self,
                                x: float,
@@ -194,6 +221,8 @@ class Visualization(arcade.Window):
         self.hub_sprites.clear()
         self.lava_sprites.clear()
         self.contour_sprites.clear()
+        self.road_shadows.clear()
+        self.hub_shadows.clear()
         max_x, max_y = self.flight_network.max_coord()
         graph_width_tiles = max_x + 1
         graph_height_tiles = max_y + 1
@@ -213,6 +242,8 @@ class Visualization(arcade.Window):
         """Render the current frame: draw background and map sprites."""
         self.clear()
         self.lava_sprites.draw()
+        self.road_shadows.draw()
+        self.hub_shadows.draw()
         self.road_sprites.draw()
         self.contour_sprites.draw()
         self.hub_sprites.draw()
@@ -220,3 +251,37 @@ class Visualization(arcade.Window):
     def on_update(self, delta_time: float) -> None:
         """Update per-frame animation state (currently lava tiles)."""
         self.lava_sprites.update_animation(delta_time)
+
+        global_breath = math.sin(self.elapsed_time * 1.1) * 2.0
+
+        for i in range(len(self.hub_sprites)):
+            sprite = self.hub_sprites[i]
+            shadow = self.hub_shadows[i]
+
+            base_offset = 7 * self.sprite_scale
+            dynamic_offset = base_offset + (global_breath * self.sprite_scale)
+
+            shadow.center_x = sprite.center_x + dynamic_offset
+            shadow.center_y = sprite.center_y - dynamic_offset
+
+            wave_phase = (sprite.center_x + sprite.center_y) / 80.0
+            flicker = math.sin(self.elapsed_time * 1.2 + wave_phase)
+
+            shadow.alpha = int(100 + flicker * 30)
+
+        for i in range(len(self.road_sprites)):
+            sprite = self.road_sprites[i]
+            shadow = self.road_shadows[i]
+
+            base_offset = 7 * self.sprite_scale
+            dynamic_offset = base_offset + (global_breath * self.sprite_scale)
+
+            shadow.center_x = sprite.center_x + dynamic_offset
+            shadow.center_y = sprite.center_y - dynamic_offset
+
+            wave_phase = (sprite.center_x + sprite.center_y) / 80.0
+            flicker = math.sin(self.elapsed_time * 1.2 + wave_phase)
+
+            shadow.alpha = int(100 + flicker * 30)
+
+        self.elapsed_time += delta_time

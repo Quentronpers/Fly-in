@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:24:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 15:42:30 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 15:48:30 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -20,7 +20,7 @@ def main() -> None:
     """Main function to run the Fly-in simulation."""
     # Parse the map file to get nodes and connections
     map = MapParser()
-    map.load_from_file("01_the_impossible_dream.txt")
+    map.load_from_file("02_capacity_hell.txt")
 
     # Create the flight network
     flight_network = FlightNetwork(map.nodes,
