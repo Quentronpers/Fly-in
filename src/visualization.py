@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 15:32:56 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 15:46:27 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -16,6 +16,11 @@ from src.flight_network import FlightNetwork
 
 
 class LavaTile(arcade.Sprite):
+    """Animated lava tile sprite with intermittent resting periods.
+
+    The tile cycles through provided frames at a given animation speed and
+    occasionally 'rests' for a randomized duration before animating again.
+    """
 
     def __init__(self, animation_frames: list[arcade.Texture], scale: float):
         self.frames = animation_frames
@@ -28,6 +33,12 @@ class LavaTile(arcade.Sprite):
         self.rest_duration = random.uniform(0.0, 40.0)
 
     def update_animation(self, delta_time: float = 1 / 60) -> None:
+        """Advance the tile animation by delta_time seconds.
+
+        When resting, accumulate rest timer until rest_duration is reached,
+        then begin animation. During animation advance frames according to
+        animation_speed and re-enter resting state when sequence completes.
+        """
         if self.is_resting:
             self.rest_timer += delta_time
             if self.rest_timer >= self.rest_duration:
@@ -51,6 +62,11 @@ class LavaTile(arcade.Sprite):
 
 
 class Visualization(arcade.Window):
+    """Arcade window rendering the flight network.
+
+    Responsible for loading tile textures, converting map coordinates to
+    pixel coordinates, and creating sprites for lava, roads and hubs.
+    """
 
     def __init__(self, flight_network: FlightNetwork,
                  width: int = 800,
@@ -71,6 +87,10 @@ class Visualization(arcade.Window):
         self.on_resize(width, height)
 
     def _parse_color(self, color_name: str) -> tuple[int, int, int]:
+        """Resolve a color name to an (R, G, B) tuple.
+
+        Tries arcade.color then arcade.csscolor and falls back to white.
+        """
         color_upper = color_name.upper()
 
         raw_color = None
@@ -84,8 +104,7 @@ class Visualization(arcade.Window):
         return (int(raw_color[0]), int(raw_color[1]), int(raw_color[2]))
 
     def _load_tiles(self) -> dict[str, arcade.Texture | list[arcade.Texture]]:
-        """Load tile sprites for different zone types."""
-
+        """Load and return textures used for tiles and hubs."""
         master_road_tile_set = arcade.load_texture(
             "./inc/topdown_assets/Tiles/Tiles.png")
         master_lava_tile_set = arcade.load_texture(
@@ -106,7 +125,8 @@ class Visualization(arcade.Window):
         return textures
 
     def _setup_map(self) -> None:
-        """Set up the map visualization based on the flight network."""
+        """Create sprite lists for background lava, roads, contours,
+        and hubs."""
         for y in range(0, int(self.height / self.tile_size) + 1):
             for x in range(0, int(self.width / self.tile_size) + 1):
                 lava_tex = self.textures["lava"]
@@ -155,14 +175,20 @@ class Visualization(arcade.Window):
                                y: float
                                ) -> tuple[float, float]:
         """Convert map coordinates to pixel coordinates for rendering.
+
         Args:
             x: The x coordinate in map units.
-            y: The y coordinate in map units."""
+            y: The y coordinate in map units.
+
+        Returns:
+            A tuple (screen_x, screen_y) in pixels.
+        """
         screen_x = self.origin_x + (x * self.tile_size) + (self.tile_size / 2)
         screen_y = self.origin_y + (y * self.tile_size) + (self.tile_size / 2)
         return screen_x, screen_y
 
     def on_resize(self, width: int, height: int) -> None:
+        """Handle window resize: recompute tile sizing and rebuild sprites."""
         super().on_resize(width, height)
         self.road_sprites.clear()
         self.hub_sprites.clear()
@@ -184,7 +210,7 @@ class Visualization(arcade.Window):
         self._setup_map()
 
     def on_draw(self) -> None:
-        """Render the flight network visualization."""
+        """Render the current frame: draw background and map sprites."""
         self.clear()
         self.lava_sprites.draw()
         self.road_sprites.draw()
@@ -192,5 +218,5 @@ class Visualization(arcade.Window):
         self.hub_sprites.draw()
 
     def on_update(self, delta_time: float) -> None:
-        """Update the animation state of lava tiles."""
+        """Update per-frame animation state (currently lava tiles)."""
         self.lava_sprites.update_animation(delta_time)

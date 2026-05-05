@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 15:37:38 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 15:46:19 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -80,11 +80,11 @@ class Connection(BaseModel):
 
 
 class MapParser():
-    """Container for map nodes and connections with parsing helpers.
+    """Parser and container for map nodes and connections.
 
-    The Map stores nodes, connections, the entry and exit node names, and
-    the total number of drones. It provides methods to load a textual map
-    file and parse its directives.
+    Stores parsed nodes, connections, entry and exit node names, and the
+    total number of drones. Provides methods to load a textual map file and
+    parse its directives into MapNode and Connection models.
     """
     def __init__(self) -> None:
         """Initialize empty containers for nodes and connections."""
