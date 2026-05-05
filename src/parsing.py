@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/04 16:58:16 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/05 11:35:33 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -63,6 +63,7 @@ class Connection(BaseModel):
         )
     link: tuple[str, str]
     max_link_capacity: Optional[int] | None = None
+    path_tiles: list[tuple[int, int]] | None = None
 
     @field_validator("link")
     @classmethod
