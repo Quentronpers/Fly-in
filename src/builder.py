@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 08:28:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 10:36:53 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/07 14:40:44 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -32,6 +32,8 @@ class TimeGraphBuilder:
 
         for turn in range(self.max_turns):
             for hub_name, physical_node in self.flight_network.nodes.items():
+                if physical_node.zone_type == ZoneType.BLOCKED:
+                    continue
                 current_node = time_graph.nodes[f"{hub_name}_T{turn}"]
                 next_node = time_graph.nodes[f"{hub_name}_T{turn + 1}"]
                 if hub_name == self.flight_network.entry_node \
@@ -49,6 +51,9 @@ class TimeGraphBuilder:
                 if connection.max_link_capacity else 1
             dest_zone_type = self.flight_network.nodes[destination].zone_type
             origin_zone_type = self.flight_network.nodes[origin].zone_type
+            if origin_zone_type == ZoneType.BLOCKED \
+                    or dest_zone_type == ZoneType.BLOCKED:
+                continue
             for turn in range(self.max_turns):
                 origin_node = time_graph.nodes[f"{origin}_T{turn}"]
                 origin_node_next = time_graph.nodes[f"{origin}_T{turn + 1}"]

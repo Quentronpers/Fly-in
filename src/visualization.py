@@ -6,14 +6,56 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 16:41:01 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/07 15:14:37 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
 import random
 import arcade
 import math
+from typing import Callable
 from src.flight_network import FlightNetwork
+from src.time_graph import TemporalNode
+
+
+class DroneSprite(arcade.Sprite):
+    """Sprite representing a drone in the flight network."""
+    def __init__(self, path: list[TemporalNode], scale: float):
+        super().__init__("./inc/topdown_assets/halo themed/"
+                         "warthog sans fond.png",
+                         scale=scale * 0.5)
+        self.path = path
+        self.alpha = 0
+
+    def update_position(self, current_time: float,
+                        get_pixel_coordinates: Callable[[str],
+                                                        tuple[float,
+                                                              float]]) -> None:
+        turn: int = int(current_time)
+        fractional = current_time - turn
+
+        if turn >= len(self.path) - 1:
+            self.alpha = 0
+            return
+
+        self.alpha = 255
+        start_node = self.path[turn]
+        end_node = self.path[turn + 1]
+
+        x1, y1 = get_pixel_coordinates(start_node.hub_name)
+        x2, y2 = get_pixel_coordinates(end_node.hub_name)
+
+        self.center_x = x1 + (x2 - x1) * fractional
+        self.center_y = y1 + (y2 - y1) * fractional
+
+        dx = x2 - x1
+        dy = y2 - y1
+
+        angle_rad = math.atan2(dx, dy)
+
+        angle_deg = math.degrees(angle_rad)
+
+        self.angle = angle_deg
 
 
 class LavaTile(arcade.Sprite):
@@ -62,7 +104,7 @@ class LavaTile(arcade.Sprite):
                     self.texture = self.frames[self.current_frame_index]
 
 
-class Visualization(arcade.Window):
+class SimulationView(arcade.View):
     """Arcade window rendering the flight network.
 
     Responsible for loading tile textures, converting map coordinates to
@@ -70,11 +112,10 @@ class Visualization(arcade.Window):
     """
 
     def __init__(self, flight_network: FlightNetwork,
-                 width: int = 800,
-                 height: int = 600,
-                 title: str = "Fly-in"):
-        super().__init__(width, height, title, resizable=True)
+                 paths: list[list[TemporalNode]]) -> None:
+        super().__init__()
         self.flight_network = flight_network
+        self.paths = paths
         self.textures: dict[str, arcade.Texture | list[arcade.Texture]] \
             = self._load_tiles()
         self.road_sprites: arcade.SpriteList[arcade.Sprite] \
@@ -83,6 +124,10 @@ class Visualization(arcade.Window):
             = arcade.SpriteList()
         self.lava_sprites: arcade.SpriteList[LavaTile] \
             = arcade.SpriteList()
+        self.drone_sprites: arcade.SpriteList[DroneSprite] \
+            = arcade.SpriteList()
+        for path in self.paths:
+            self.drone_sprites.append(DroneSprite(path, scale=0.5))
         self.contour_sprites: arcade.SpriteList[arcade.Sprite] \
             = arcade.SpriteList()
         self.road_shadows: arcade.SpriteList[arcade.Sprite] \
@@ -90,7 +135,6 @@ class Visualization(arcade.Window):
         self.hub_shadows: arcade.SpriteList[arcade.Sprite] \
             = arcade.SpriteList()
         self.elapsed_time: float = 0.0
-        self.on_resize(width, height)
 
     def _parse_color(self, color_name: str) -> tuple[int, int, int]:
         """Resolve a color name to an (R, G, B) tuple.
@@ -197,6 +241,12 @@ class Visualization(arcade.Window):
                     self.hub_shadows.append(shadow)
                 self.hub_sprites.append(hub_sprite)
 
+    def _get_hub_pixel_coord(self, hub_name: str) -> tuple[float, float]:
+        """Convert a hub name directly into pixel coordinates."""
+        node = self.flight_network.nodes[hub_name]
+        return self._get_pixel_coordinates(node.x_coordinate,
+                                           node.y_coordinate)
+
     def _get_pixel_coordinates(self,
                                x: float,
                                y: float
@@ -213,6 +263,10 @@ class Visualization(arcade.Window):
         screen_x = self.origin_x + (x * self.tile_size) + (self.tile_size / 2)
         screen_y = self.origin_y + (y * self.tile_size) + (self.tile_size / 2)
         return screen_x, screen_y
+
+    def on_show_view(self) -> None:
+        """Called when the view is displayed. Initialize sizing."""
+        self.on_resize(self.window.width, self.window.height)
 
     def on_resize(self, width: int, height: int) -> None:
         """Handle window resize: recompute tile sizing and rebuild sprites."""
@@ -237,6 +291,8 @@ class Visualization(arcade.Window):
         self.origin_x = (width - actual_graph_pixel_width) / 2
         self.origin_y = (height - actual_graph_pixel_height) / 2
         self._setup_map()
+        for drone in self.drone_sprites:
+            drone.scale = self.sprite_scale * 0.5
 
     def on_draw(self) -> None:
         """Render the current frame: draw background and map sprites."""
@@ -247,6 +303,7 @@ class Visualization(arcade.Window):
         self.road_sprites.draw()
         self.contour_sprites.draw()
         self.hub_sprites.draw()
+        self.drone_sprites.draw()
 
     def on_update(self, delta_time: float) -> None:
         """Update per-frame animation state (currently lava tiles)."""
@@ -285,3 +342,6 @@ class Visualization(arcade.Window):
             shadow.alpha = int(100 + flicker * 30)
 
         self.elapsed_time += delta_time
+
+        for drone in self.drone_sprites:
+            drone.update_position(self.elapsed_time, self._get_hub_pixel_coord)
