@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 15:17:06 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/07 16:12:36 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -28,21 +28,125 @@ class MenuView(arcade.View):
         self.manager = arcade.gui.UIManager()
         self.v_box = arcade.gui.UIBoxLayout()
 
-        title = arcade.gui.UILabel(text="Select a Map",
+        title = arcade.gui.UILabel(text="Fly-in",
+                                   font_size=32,
+                                   text_color=arcade.color.CYAN,
+                                   bold=True)
+        self.v_box.add(title.with_padding(bottom=40))
+
+        map_btn = arcade.gui.UIFlatButton(text="Map selection", width=300)
+        self.v_box.add(map_btn.with_padding(bottom=15))
+
+        quit_btn = arcade.gui.UIFlatButton(text="Quit", width=300)
+        self.v_box.add(quit_btn)
+
+        @map_btn.event("on_click")
+        def on_click_map(event: arcade.gui.UIOnClickEvent) -> None:
+            self.window.show_view(DifficultySelectionView())
+
+        @quit_btn.event("on_click")
+        def on_click_quit(event: arcade.gui.UIOnClickEvent) -> None:
+            arcade.exit()
+
+        anchor = arcade.gui.UIAnchorLayout()
+
+        anchor.add(child=self.v_box,
+                   anchor_x="center_x",
+                   anchor_y="center_y")
+
+        self.manager.add(anchor)
+
+    def on_show_view(self) -> None:
+        arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
+        self.manager.enable()
+
+    def on_hide_view(self) -> None:
+        self.manager.disable()
+
+    def on_draw(self) -> None:
+        self.clear()
+        self.manager.draw()
+
+
+class DifficultySelectionView(arcade.View):
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.manager = arcade.gui.UIManager()
+        self.v_box = arcade.gui.UIBoxLayout()
+
+        title = arcade.gui.UILabel(text="Difficulty Selection",
                                    font_size=24,
-                                   text_color=arcade.color.WHITE)
+                                   text_color=arcade.color.CYAN,
+                                   bold=True)
+        self.v_box.add(title.with_padding(bottom=30))
 
-        self.v_box.add(title.with_padding(bottom=20))
+        difficulties: list[str] = ["easy", "medium", "hard", "challenger"]
 
-        map_files = list(Path(".").glob("*.txt"))
+        for difficulty in difficulties:
+            btn = arcade.gui.UIFlatButton(text=difficulty,
+                                          width=300)
+            self.v_box.add(btn.with_padding(bottom=10))
+
+            @btn.event("on_click")
+            def on_click_difficulty(event: arcade.gui.UIOnClickEvent) -> None:
+                selected_difficulty = event.source.text
+                self.window.show_view(MapSelectionView(selected_difficulty))
+
+        back_btn = arcade.gui.UIFlatButton(text="Back", width=300)
+        self.v_box.add(back_btn.with_padding(top=20))
+
+        @back_btn.event("on_click")
+        def on_click_back(event: arcade.gui.UIOnClickEvent) -> None:
+            self.window.show_view(MenuView())
+
+        anchor = arcade.gui.UIAnchorLayout()
+
+        anchor.add(child=self.v_box,
+                   anchor_x="center_x",
+                   anchor_y="center_y")
+
+        self.manager.add(anchor)
+
+    def on_show_view(self) -> None:
+        arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
+        self.manager.enable()
+
+    def on_draw(self) -> None:
+        self.clear()
+        self.manager.draw()
+
+
+class MapSelectionView(arcade.View):
+
+    def __init__(self, difficulty: str) -> None:
+        super().__init__()
+        self.manager = arcade.gui.UIManager()
+        self.v_box = arcade.gui.UIBoxLayout()
+
+        title = arcade.gui.UILabel(text=f"{difficulty.capitalize()} Maps",
+                                   font_size=24,
+                                   text_color=arcade.color.CYAN,
+                                   bold=True)
+        self.v_box.add(title.with_padding(bottom=30))
+
+        maps_path = Path("maps") / difficulty
+        map_files = sorted(maps_path.glob("*.txt"))
 
         for map_file in map_files:
-            button = arcade.gui.UIFlatButton(text=map_file.name, width=300)
-            self.v_box.add(button.with_padding(bottom=10))
+            btn = arcade.gui.UIFlatButton(text=map_file.stem, width=300)
+            self.v_box.add(btn.with_padding(bottom=10))
 
-            @button.event("on_click")
-            def on_click_start(event: arcade.gui.UIOnClickEvent) -> None:
-                self.launch_simulation(event.source.text)
+            @btn.event("on_click")
+            def on_click_map(event: arcade.gui.UIOnClickEvent) -> None:
+                self.launch_simulation(f"{maps_path}/{event.source.text}.txt")
+
+        back_btn = arcade.gui.UIFlatButton(text="Back", width=300)
+        self.v_box.add(back_btn.with_padding(top=20))
+
+        @back_btn.event("on_click")
+        def on_click_back(event: arcade.gui.UIOnClickEvent) -> None:
+            self.window.show_view(DifficultySelectionView())
 
         anchor = arcade.gui.UIAnchorLayout()
 
@@ -77,9 +181,6 @@ class MenuView(arcade.View):
     def on_show_view(self) -> None:
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
         self.manager.enable()
-
-    def on_hide_view(self) -> None:
-        self.manager.disable()
 
     def on_draw(self) -> None:
         self.clear()
