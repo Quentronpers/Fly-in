@@ -6,68 +6,19 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/06 09:03:37 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/06 10:11:37 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/07 10:07:06 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
+from src.time_graph import TemporalNode, TemporalEdge
 from typing import Optional
 from collections import deque
-
-
-class TemporalNode():
-
-    def __init__(self, hub_name: str, turn: int) -> None:
-        self.hub_name: str = hub_name
-        self.turn: int = turn
-        self.name: str = f"{hub_name}_T{turn}"
-        self.edges: list['TemporalEdge'] = []
-
-    def __repr__(self) -> str:
-        return self.name
-
-
-class TemporalEdge():
-
-    def __init__(self, origin: TemporalNode,
-                 destination: TemporalNode,
-                 capacity: int) -> None:
-
-        self.origin: TemporalNode = origin
-        self.destination: TemporalNode = destination
-        self.capacity: int = capacity
-        self.flow: int = 0
-        self.reverse_edge: Optional['TemporalEdge'] = None
-
-    @property
-    def remaining_capacity(self) -> int:
-        return self.capacity - self.flow
-
-
-class TimeGraph():
-
-    def __init__(self) -> None:
-        self.nodes: dict[str, TemporalNode] = {}
-        self.edges: list[TemporalEdge] = []
-
-    def add_edge(self, origin: TemporalNode,
-                 destination: TemporalNode,
-                 capacity: int) -> None:
-        forward_edge = TemporalEdge(origin,
-                                    destination,
-                                    capacity)
-        reverse_edge = TemporalEdge(destination,
-                                    origin,
-                                    0)
-        forward_edge.reverse_edge = reverse_edge
-        reverse_edge.reverse_edge = forward_edge
-        origin.edges.append(forward_edge)
-        destination.edges.append(reverse_edge)
 
 
 class MaxFlowSolver():
 
     def __init__(self) -> None:
-        pass
+        self.paths: list[list[TemporalNode]] = []
 
     def bfs(self, start_node: TemporalNode,
             target_hub_name: str
@@ -93,7 +44,8 @@ class MaxFlowSolver():
         return parent_edge, None
 
     def solve(self, start_node: TemporalNode,
-              target_hub_name: str) -> int:
+              target_hub_name: str,
+              num_drones: int) -> int:
 
         max_flow: int = 0
 
@@ -111,7 +63,19 @@ class MaxFlowSolver():
                 edge.reverse_edge.flow -= path_flow
                 current_node = edge.origin
             max_flow += path_flow
-        return max_flow
+
+        self.paths = self.extract_paths(start_node, num_drones)
+
+        turns_required: int = 0
+
+        for path in self.paths:
+            for node in path:
+                if node.hub_name == target_hub_name:
+                    if node.turn > turns_required:
+                        turns_required = node.turn
+                    break
+
+        return turns_required
 
     def extract_paths(self, start_node: TemporalNode,
                       num_drones: int) -> list[list[TemporalNode]]:
