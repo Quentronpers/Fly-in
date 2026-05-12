@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 15:14:37 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/12 09:58:12 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -243,6 +243,17 @@ class SimulationView(arcade.View):
 
     def _get_hub_pixel_coord(self, hub_name: str) -> tuple[float, float]:
         """Convert a hub name directly into pixel coordinates."""
+        if "-" in hub_name:
+            origin_name, dest_name = hub_name.split("-")
+
+            node_a = self.flight_network.nodes[origin_name]
+            node_b = self.flight_network.nodes[dest_name]
+
+            mid_x = (node_a.x_coordinate + node_b.x_coordinate) / 2
+            mid_y = (node_a.y_coordinate + node_b.y_coordinate) / 2
+
+            return self._get_pixel_coordinates(mid_x, mid_y)
+
         node = self.flight_network.nodes[hub_name]
         return self._get_pixel_coordinates(node.x_coordinate,
                                            node.y_coordinate)

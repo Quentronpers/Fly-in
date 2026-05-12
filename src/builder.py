@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 08:28:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 14:40:44 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/12 10:01:53 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -63,8 +63,9 @@ class TimeGraphBuilder:
                                                          f"{turn + 1}"]
                 if dest_zone_type == ZoneType.RESTRICTED:
                     if turn + 2 <= self.max_turns:
+                        connection_name = f"{origin}-{destination}"
 
-                        transit_node = TemporalNode(destination, turn + 1)
+                        transit_node = TemporalNode(connection_name, turn + 1)
                         transit_node.name = (f"transit_{origin}_to_"
                                              f"{destination}_T{turn + 1}")
                         time_graph.nodes[transit_node.name] = transit_node
@@ -86,8 +87,9 @@ class TimeGraphBuilder:
 
                 if origin_zone_type == ZoneType.RESTRICTED:
                     if turn + 2 <= self.max_turns:
+                        connection_name = f"{origin}-{destination}"
 
-                        transit_node = TemporalNode(origin, turn + 1)
+                        transit_node = TemporalNode(connection_name, turn + 1)
                         transit_node.name = (f"transit_{destination}_to_"
                                              f"{origin}_T{turn + 1}")
                         time_graph.nodes[transit_node.name] = transit_node
@@ -128,7 +130,12 @@ class TimeGraphBuilder:
         if edge.destination.hub_name == self.flight_network.exit_node:
             return 4
 
+        is_transit = edge.destination.hub_name not in self.flight_network.nodes
         is_wait = edge.origin.hub_name == edge.destination.hub_name
+
+        if is_transit:
+            return 2
+
         dest_zone = (self.flight_network.nodes[edge.destination.hub_name]
                      .zone_type)
 

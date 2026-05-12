@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/05 15:46:19 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/12 10:13:22 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -49,6 +49,18 @@ class MapNode(BaseModel):
     )
     max_drone: Optional[int]
 
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        """Ensure the zone name does not contain forbidden characters."""
+        if "-" in value:
+            raise ValueError(f"Zone name '{value}' contains a dash ('-'), "
+                             "which is forbidden.")
+        if " " in value:
+            raise ValueError(f"Zone name '{value}' contains a space, "
+                             "which is forbidden.")
+        return value
+
 
 class Connection(BaseModel):
     """Represents a directed connection (link) between two map nodes.
@@ -90,6 +102,7 @@ class MapParser():
         """Initialize empty containers for nodes and connections."""
         self.nodes: dict[str, MapNode] = {}
         self.connections: list[Connection] = []
+        self._seen_links: set[tuple[str, str]] = set()
         self.entry_node: str | None = None
         self.exit_node: str | None = None
         self.drone_number: int | None = None
@@ -190,6 +203,12 @@ class MapParser():
 
         elif line.startswith("connection"):
             origin, destination = line.split()[1].split("-")
+            link_key: tuple[str, str] = (min(origin, destination),
+                                         max(origin, destination))
+            if link_key in self._seen_links:
+                raise ValueError(f"Duplicate connection between '{origin}' and"
+                                 f" '{destination}' detected.")
+            self._seen_links.add(link_key)
             if len(line.split()) > 2:
                 raw_capacity = line.split()[2].strip("[]")
                 max_link_capacity = int(raw_capacity.split("=")[1])
