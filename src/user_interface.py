@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/12 11:59:54 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/12 15:10:52 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -19,6 +19,7 @@ from src.parsing import MapParser
 from src.flight_network import FlightNetwork
 from src.solver import MaxFlowSolver
 from src.visualization import SimulationView
+from src.formatter import Formatter
 
 
 class MenuView(arcade.View):
@@ -98,6 +99,7 @@ class MenuView(arcade.View):
 
     def on_show_view(self) -> None:
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
+        self.on_resize(self.window.width, self.window.height)
         self.manager.enable()
 
     def on_resize(self, width: int, height: int) -> None:
@@ -320,7 +322,10 @@ class MapSelectionView(arcade.View):
         solver.solve(time_graph.nodes[f"{network.entry_node}_T0"],
                      network.exit_node, parser.drone_number)
 
-        sim_view = SimulationView(network, solver.paths)
+        formatter = Formatter(solver)
+        final_output = formatter.drones_to_turns()
+
+        sim_view = SimulationView(network, solver.paths, final_output)
         self.window.show_view(sim_view)
         sim_view.on_resize(self.window.width, self.window.height)
 
@@ -340,3 +345,78 @@ class MapSelectionView(arcade.View):
         self.clear()
         self.background_list.draw()
         self.manager.draw()
+
+
+class CreditView(arcade.View):
+    """View to display credits and acknowledgments."""
+
+    def __init__(self, total_turns: int,
+                 num_drones: int,
+                 final_output: list[str]) -> None:
+        super().__init__()
+        self.scroll_y = -self.window.height - 200
+        self.background = arcade.Sprite("inc/UI/credit_background.png")
+        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list.append(self.background)
+        self.current_fade = 255.0
+
+        credit_text = (
+            "MISSION ACCOMPLISHED\n\n"
+            "FLY-IN LOGISTICS ENGINE v1.4\n\n"
+            "ALGORITHM:\n"
+            "Edmonds-Karp Max Flow\n\n"
+            "TACTICAL RESULTS:\n"
+            f"Total Drones Deployed: {num_drones}\n"
+            f"Total Turns to Evacuation: {total_turns}\n\n\n"
+            "WARTHOG MOVEMENT LOG:\n"
+            f"{'\n'.join(final_output)}\n\n\n"
+            "DEVELOPED BY:\n"
+            "qdecross\n\n\n"
+            "Press ESC to return to Mission Control"
+        )
+
+        self.text_block = arcade.Text(
+            credit_text,
+            self.window.width / 2,
+            0,
+            color=arcade.color.WHITE,
+            font_size=20,
+            font_name="Monospace",
+            align="center",
+            anchor_x="center",
+            anchor_y="center",
+            multiline=True,
+            width=800)
+
+    def on_show_view(self) -> None:
+        arcade.set_background_color(arcade.color.BLACK)
+        self.on_resize(self.window.width, self.window.height)
+
+    def on_resize(self, width: int, height: int) -> None:
+        super().on_resize(width, height)
+        self.background.width = width
+        self.background.height = height
+        self.background.center_x = width / 2
+        self.background.center_y = height / 2
+
+    def on_update(self, delta_time: float) -> None:
+        if self.current_fade > 150:
+            self.current_fade -= delta_time * 100
+        self.scroll_y += 120 * delta_time
+        self.text_block.y = self.scroll_y
+
+    def on_draw(self) -> None:
+        self.clear()
+        self.background_list.draw()
+        arcade.draw_lbwh_rectangle_filled(
+            0, 0,
+            self.window.width,
+            self.window.height,
+            (0, 0, 0, 150)
+        )
+        self.text_block.draw()
+
+    def on_key_press(self, key: int, modifiers: int) -> None:
+        if key == arcade.key.ESCAPE:
+            from src.user_interface import MenuView
+            self.window.show_view(MenuView())

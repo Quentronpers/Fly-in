@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/12 09:58:12 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/12 15:03:45 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -112,8 +112,10 @@ class SimulationView(arcade.View):
     """
 
     def __init__(self, flight_network: FlightNetwork,
-                 paths: list[list[TemporalNode]]) -> None:
+                 paths: list[list[TemporalNode]],
+                 final_output: list[str]) -> None:
         super().__init__()
+        self.final_output = final_output
         self.flight_network = flight_network
         self.paths = paths
         self.textures: dict[str, arcade.Texture | list[arcade.Texture]] \
@@ -135,6 +137,26 @@ class SimulationView(arcade.View):
         self.hub_shadows: arcade.SpriteList[arcade.Sprite] \
             = arcade.SpriteList()
         self.elapsed_time: float = 0.0
+
+        self.state = "SIMULATION"
+        self.total_turns = max(len(path) for path in self.paths) - 1
+        self.escape_timer = 0.0
+
+        self.ship_sprite: arcade.Sprite = arcade.Sprite(
+            "./inc/topdown_assets"
+            "/halo themed/"
+            "ship.png",
+            scale=0.05
+            )
+        self.ship_list: arcade.SpriteList[arcade.Sprite] = arcade.SpriteList()
+        self.ship_list.append(self.ship_sprite)
+        self.ship_sprite.alpha = 255
+        self.escape_start_radius: float = 0.0
+        self.escape_start_angle: float = 0.0
+
+        self.exploding_sprite: arcade.SpriteList[arcade.Sprite] = \
+            arcade.SpriteList()
+        self.fade_to_black_alpha = 0.0
 
     def _parse_color(self, color_name: str) -> tuple[int, int, int]:
         """Resolve a color name to an (R, G, B) tuple.
@@ -289,7 +311,7 @@ class SimulationView(arcade.View):
         self.road_shadows.clear()
         self.hub_shadows.clear()
         max_x, max_y = self.flight_network.max_coord()
-        graph_width_tiles = max_x + 1
+        graph_width_tiles = max_x + 4
         graph_height_tiles = max_y + 1
         screen_width_tiles = graph_width_tiles + 4
         screen_height_tiles = graph_height_tiles + 4
@@ -304,6 +326,10 @@ class SimulationView(arcade.View):
         self._setup_map()
         for drone in self.drone_sprites:
             drone.scale = self.sprite_scale * 0.5
+        exit_node = self.flight_network.exit_node
+        exit_x, exit_y = self._get_hub_pixel_coord(exit_node)
+        self.ship_sprite.center_x = exit_x + (self.tile_size * 1.5)
+        self.ship_sprite.center_y = exit_y
 
     def on_draw(self) -> None:
         """Render the current frame: draw background and map sprites."""
@@ -314,45 +340,133 @@ class SimulationView(arcade.View):
         self.road_sprites.draw()
         self.contour_sprites.draw()
         self.hub_sprites.draw()
+        self.exploding_sprite.draw()
         self.drone_sprites.draw()
+        self.ship_list.draw()
+
+        if self.state == "ESCAPE":
+            if self.fade_to_black_alpha > 0:
+                arcade.draw_lbwh_rectangle_filled(
+                    0, 0,
+                    self.window.width,
+                    self.window.height,
+                    (0, 0, 0, int(min(255, self.fade_to_black_alpha)))
+                )
 
     def on_update(self, delta_time: float) -> None:
         """Update per-frame animation state (currently lava tiles)."""
         self.lava_sprites.update_animation(delta_time)
+        if self.state == "SIMULATION":
 
-        global_breath = math.sin(self.elapsed_time * 1.1) * 2.0
+            global_breath = math.sin(self.elapsed_time * 1.1) * 2.0
 
-        for i in range(len(self.hub_sprites)):
-            sprite = self.hub_sprites[i]
-            shadow = self.hub_shadows[i]
+            for i in range(len(self.hub_sprites)):
+                sprite = self.hub_sprites[i]
+                shadow = self.hub_shadows[i]
 
-            base_offset = 7 * self.sprite_scale
-            dynamic_offset = base_offset + (global_breath * self.sprite_scale)
+                base_offset = 7 * self.sprite_scale
+                dynamic_offset = base_offset + (global_breath
+                                                * self.sprite_scale)
 
-            shadow.center_x = sprite.center_x + dynamic_offset
-            shadow.center_y = sprite.center_y - dynamic_offset
+                shadow.center_x = sprite.center_x + dynamic_offset
+                shadow.center_y = sprite.center_y - dynamic_offset
 
-            wave_phase = (sprite.center_x + sprite.center_y) / 80.0
-            flicker = math.sin(self.elapsed_time * 1.2 + wave_phase)
+                wave_phase = (sprite.center_x + sprite.center_y) / 80.0
+                flicker = math.sin(self.elapsed_time * 1.2 + wave_phase)
 
-            shadow.alpha = int(100 + flicker * 30)
+                shadow.alpha = int(100 + flicker * 30)
 
-        for i in range(len(self.road_sprites)):
-            sprite = self.road_sprites[i]
-            shadow = self.road_shadows[i]
+            for i in range(len(self.road_sprites)):
+                sprite = self.road_sprites[i]
+                shadow = self.road_shadows[i]
 
-            base_offset = 7 * self.sprite_scale
-            dynamic_offset = base_offset + (global_breath * self.sprite_scale)
+                base_offset = 7 * self.sprite_scale
+                dynamic_offset = base_offset + (global_breath
+                                                * self.sprite_scale)
 
-            shadow.center_x = sprite.center_x + dynamic_offset
-            shadow.center_y = sprite.center_y - dynamic_offset
+                shadow.center_x = sprite.center_x + dynamic_offset
+                shadow.center_y = sprite.center_y - dynamic_offset
 
-            wave_phase = (sprite.center_x + sprite.center_y) / 80.0
-            flicker = math.sin(self.elapsed_time * 1.2 + wave_phase)
+                wave_phase = (sprite.center_x + sprite.center_y) / 80.0
+                flicker = math.sin(self.elapsed_time * 1.2 + wave_phase)
 
-            shadow.alpha = int(100 + flicker * 30)
+                shadow.alpha = int(100 + flicker * 30)
 
-        self.elapsed_time += delta_time
+            self.elapsed_time += delta_time
 
-        for drone in self.drone_sprites:
-            drone.update_position(self.elapsed_time, self._get_hub_pixel_coord)
+            for drone in self.drone_sprites:
+                drone.update_position(self.elapsed_time,
+                                      self._get_hub_pixel_coord)
+
+            if self.elapsed_time >= self.total_turns + 1.5:
+                self.state = "ESCAPE"
+                self.escape_timer = 0.0
+
+                center_x = self.window.width / 2
+                center_y = self.window.height / 2
+                dx = self.ship_sprite.center_x - center_x
+                dy = self.ship_sprite.center_y - center_y
+
+                self.escape_start_radius = math.hypot(dx, dy)
+                self.escape_start_angle = math.atan2(dy, dx)
+
+        elif self.state == "ESCAPE":
+            self.escape_timer += delta_time
+            ship_sx, ship_sy = self.ship_sprite.scale
+            growth_factor = 0.5
+            new_ship_sx = ship_sx + (ship_sx * delta_time * growth_factor)
+            new_ship_sy = ship_sy + (ship_sy * delta_time * growth_factor)
+            self.ship_sprite.scale = (new_ship_sx, new_ship_sy)
+
+            old_x = self.ship_sprite.center_x
+            old_y = self.ship_sprite.center_y
+
+            progress = min(self.escape_timer / 10.0, 1.0)
+
+            ease_progress = 1.0 - ((1.0 - progress) ** 2)
+
+            current_radius = self.escape_start_radius * (1.0 - ease_progress)
+
+            current_angle = self.escape_start_angle + (ease_progress * math.pi)
+
+            self.ship_sprite.center_x = (self.window.width / 2) \
+                + current_radius * math.cos(current_angle)
+            self.ship_sprite.center_y = (self.window.height / 2) \
+                + current_radius * math.sin(current_angle)
+
+            dx = self.ship_sprite.center_x - old_x
+            dy = self.ship_sprite.center_y - old_y
+
+            if dx != 0 or dy != 0:
+                angle_rad = math.atan2(dx, dy)
+                self.ship_sprite.angle = math.degrees(angle_rad) - 90
+
+            if random.random() < 0.02 and len(self.hub_sprites) > 0:
+                target = random.choice(self.hub_sprites)
+                self.hub_sprites.remove(target)
+                target.color = arcade.color.ORANGE
+                self.exploding_sprite.append(target)
+
+            if random.random() < 0.04 and len(self.road_sprites) > 0:
+                target = random.choice(self.road_sprites)
+                self.road_sprites.remove(target)
+                target.color = arcade.color.ORANGE
+                self.exploding_sprite.append(target)
+
+            for exp in self.exploding_sprite:
+                exp_sx, exp_sy = exp.scale
+                exp.scale = (exp_sx + delta_time * 3, exp_sy + delta_time * 3)
+
+                new_alpha = exp.alpha - delta_time * 300
+                if new_alpha <= 0:
+                    self.exploding_sprite.remove(exp)
+                else:
+                    exp.alpha = int(new_alpha)
+
+            if self.ship_sprite.scale[0] > 2.0:
+                self.fade_to_black_alpha += delta_time * 200
+                if self.fade_to_black_alpha >= 255:
+                    from src.user_interface import CreditView
+                    self.window.show_view(CreditView(self.total_turns,
+                                                     len(self.paths),
+                                                     self.final_output))
