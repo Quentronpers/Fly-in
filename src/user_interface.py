@@ -6,12 +6,13 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 16:12:36 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/12 11:59:54 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
 import arcade
 import arcade.gui
+from arcade.gui.widgets import UISpriteWidget
 from pathlib import Path
 from src.builder import TimeGraphBuilder
 from src.parsing import MapParser
@@ -27,17 +28,48 @@ class MenuView(arcade.View):
         super().__init__()
         self.manager = arcade.gui.UIManager()
         self.v_box = arcade.gui.UIBoxLayout()
+        self.t_box = arcade.gui.UIBoxLayout()
+        self.background = arcade.Sprite("inc/UI/background.png")
+        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list.append(self.background)
+        logo_fly_in = arcade.Sprite("inc/UI/logo_fly_in.png", scale=0.12)
+        login = arcade.Sprite("inc/UI/user.png", scale=0.2)
+        halo_button_style = {
+            "normal": {
+                "font_size": 14,
+                "font_color": arcade.color.WHITE,
+                "bg": (13, 20, 56, 120),
+            },
+            "hover": {
+                "font_size": 15,
+                "font_color": arcade.color.WHITE,
+                "bg": (170, 123, 58, 120),
+            },
+            "press": {
+                "font_size": 16,
+                "font_color": arcade.color.WHITE,
+                "bg": (170, 123, 58, 200),
+            }
+        }
 
-        title = arcade.gui.UILabel(text="Fly-in",
-                                   font_size=32,
-                                   text_color=arcade.color.CYAN,
-                                   bold=True)
-        self.v_box.add(title.with_padding(bottom=40))
+        self.logo_widget = UISpriteWidget(sprite=logo_fly_in,
+                                          width=logo_fly_in.width,
+                                          height=logo_fly_in.height)
+        self.t_box.add(self.logo_widget.with_padding(bottom=20))
 
-        map_btn = arcade.gui.UIFlatButton(text="Map selection", width=300)
+        self.login_widget = UISpriteWidget(sprite=login,
+                                           width=login.width,
+                                           height=login.height)
+        self.t_box.add(self.login_widget.with_padding(bottom=20))
+
+        map_btn = arcade.gui.UIFlatButton(text="Map selection",
+                                          width=300,
+                                          style=halo_button_style)
         self.v_box.add(map_btn.with_padding(bottom=15))
 
-        quit_btn = arcade.gui.UIFlatButton(text="Quit", width=300)
+        quit_btn = arcade.gui.UIFlatButton(text="Quit",
+                                           width=300,
+                                           style=halo_button_style)
         self.v_box.add(quit_btn)
 
         @map_btn.event("on_click")
@@ -51,8 +83,16 @@ class MenuView(arcade.View):
         anchor = arcade.gui.UIAnchorLayout()
 
         anchor.add(child=self.v_box,
-                   anchor_x="center_x",
-                   anchor_y="center_y")
+                   anchor_x="left",
+                   anchor_y="bottom",
+                   align_x=20,
+                   align_y=200)
+
+        anchor.add(child=self.t_box,
+                   anchor_x="right",
+                   anchor_y="bottom",
+                   align_x=-300,
+                   align_y=200)
 
         self.manager.add(anchor)
 
@@ -60,11 +100,19 @@ class MenuView(arcade.View):
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
         self.manager.enable()
 
+    def on_resize(self, width: int, height: int) -> None:
+        super().on_resize(width, height)
+        self.background.width = width
+        self.background.height = height
+        self.background.center_x = width / 2
+        self.background.center_y = height / 2
+
     def on_hide_view(self) -> None:
         self.manager.disable()
 
     def on_draw(self) -> None:
         self.clear()
+        self.background_list.draw()
         self.manager.draw()
 
 
@@ -74,8 +122,41 @@ class DifficultySelectionView(arcade.View):
         super().__init__()
         self.manager = arcade.gui.UIManager()
         self.v_box = arcade.gui.UIBoxLayout()
+        self.t_box = arcade.gui.UIBoxLayout()
+        self.background = arcade.Sprite("inc/UI/background.png")
+        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list.append(self.background)
+        logo_fly_in = arcade.Sprite("inc/UI/logo_fly_in.png", scale=0.12)
+        login = arcade.Sprite("inc/UI/user.png", scale=0.2)
+        halo_button_style = {
+            "normal": {
+                "font_size": 14,
+                "font_color": arcade.color.WHITE,
+                "bg": (13, 20, 56, 120),
+            },
+            "hover": {
+                "font_size": 15,
+                "font_color": arcade.color.WHITE,
+                "bg": (170, 123, 58, 120),
+            },
+            "press": {
+                "font_size": 16,
+                "font_color": arcade.color.WHITE,
+                "bg": (170, 123, 58, 200),
+            }
+        }
 
-        title = arcade.gui.UILabel(text="Difficulty Selection",
+        self.logo_widget = UISpriteWidget(sprite=logo_fly_in,
+                                          width=logo_fly_in.width,
+                                          height=logo_fly_in.height)
+        self.t_box.add(self.logo_widget.with_padding(bottom=20))
+
+        self.login_widget = UISpriteWidget(sprite=login,
+                                           width=login.width,
+                                           height=login.height)
+        self.t_box.add(self.login_widget.with_padding(bottom=20))
+
+        title = arcade.gui.UILabel(text="Difficulty",
                                    font_size=24,
                                    text_color=arcade.color.CYAN,
                                    bold=True)
@@ -85,7 +166,8 @@ class DifficultySelectionView(arcade.View):
 
         for difficulty in difficulties:
             btn = arcade.gui.UIFlatButton(text=difficulty,
-                                          width=300)
+                                          width=300,
+                                          style=halo_button_style)
             self.v_box.add(btn.with_padding(bottom=10))
 
             @btn.event("on_click")
@@ -93,7 +175,9 @@ class DifficultySelectionView(arcade.View):
                 selected_difficulty = event.source.text
                 self.window.show_view(MapSelectionView(selected_difficulty))
 
-        back_btn = arcade.gui.UIFlatButton(text="Back", width=300)
+        back_btn = arcade.gui.UIFlatButton(text="Back",
+                                           width=300,
+                                           style=halo_button_style)
         self.v_box.add(back_btn.with_padding(top=20))
 
         @back_btn.event("on_click")
@@ -103,17 +187,34 @@ class DifficultySelectionView(arcade.View):
         anchor = arcade.gui.UIAnchorLayout()
 
         anchor.add(child=self.v_box,
-                   anchor_x="center_x",
-                   anchor_y="center_y")
+                   anchor_x="left",
+                   anchor_y="bottom",
+                   align_x=20,
+                   align_y=200)
+
+        anchor.add(child=self.t_box,
+                   anchor_x="right",
+                   anchor_y="bottom",
+                   align_x=-300,
+                   align_y=200)
 
         self.manager.add(anchor)
 
     def on_show_view(self) -> None:
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
+        self.on_resize(self.window.width, self.window.height)
         self.manager.enable()
+
+    def on_resize(self, width: int, height: int) -> None:
+        super().on_resize(width, height)
+        self.background.width = width
+        self.background.height = height
+        self.background.center_x = width / 2
+        self.background.center_y = height / 2
 
     def on_draw(self) -> None:
         self.clear()
+        self.background_list.draw()
         self.manager.draw()
 
 
@@ -123,6 +224,39 @@ class MapSelectionView(arcade.View):
         super().__init__()
         self.manager = arcade.gui.UIManager()
         self.v_box = arcade.gui.UIBoxLayout()
+        self.t_box = arcade.gui.UIBoxLayout()
+        self.background = arcade.Sprite("inc/UI/background.png")
+        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list.append(self.background)
+        logo_fly_in = arcade.Sprite("inc/UI/logo_fly_in.png", scale=0.12)
+        login = arcade.Sprite("inc/UI/user.png", scale=0.2)
+        halo_button_style = {
+            "normal": {
+                "font_size": 14,
+                "font_color": arcade.color.WHITE,
+                "bg": (13, 20, 56, 120),
+            },
+            "hover": {
+                "font_size": 15,
+                "font_color": arcade.color.WHITE,
+                "bg": (170, 123, 58, 120),
+            },
+            "press": {
+                "font_size": 16,
+                "font_color": arcade.color.WHITE,
+                "bg": (170, 123, 58, 200),
+            }
+        }
+
+        self.logo_widget = UISpriteWidget(sprite=logo_fly_in,
+                                          width=logo_fly_in.width,
+                                          height=logo_fly_in.height)
+        self.t_box.add(self.logo_widget.with_padding(bottom=20))
+
+        self.login_widget = UISpriteWidget(sprite=login,
+                                           width=login.width,
+                                           height=login.height)
+        self.t_box.add(self.login_widget.with_padding(bottom=20))
 
         title = arcade.gui.UILabel(text=f"{difficulty.capitalize()} Maps",
                                    font_size=24,
@@ -134,14 +268,18 @@ class MapSelectionView(arcade.View):
         map_files = sorted(maps_path.glob("*.txt"))
 
         for map_file in map_files:
-            btn = arcade.gui.UIFlatButton(text=map_file.stem, width=300)
+            btn = arcade.gui.UIFlatButton(text=map_file.stem,
+                                          width=300,
+                                          style=halo_button_style)
             self.v_box.add(btn.with_padding(bottom=10))
 
             @btn.event("on_click")
             def on_click_map(event: arcade.gui.UIOnClickEvent) -> None:
                 self.launch_simulation(f"{maps_path}/{event.source.text}.txt")
 
-        back_btn = arcade.gui.UIFlatButton(text="Back", width=300)
+        back_btn = arcade.gui.UIFlatButton(text="Back",
+                                           width=300,
+                                           style=halo_button_style)
         self.v_box.add(back_btn.with_padding(top=20))
 
         @back_btn.event("on_click")
@@ -151,8 +289,16 @@ class MapSelectionView(arcade.View):
         anchor = arcade.gui.UIAnchorLayout()
 
         anchor.add(child=self.v_box,
-                   anchor_x="center_x",
-                   anchor_y="center_y")
+                   anchor_x="left",
+                   anchor_y="bottom",
+                   align_x=20,
+                   align_y=200)
+
+        anchor.add(child=self.t_box,
+                   anchor_x="right",
+                   anchor_y="bottom",
+                   align_x=-300,
+                   align_y=200)
 
         self.manager.add(anchor)
 
@@ -180,8 +326,17 @@ class MapSelectionView(arcade.View):
 
     def on_show_view(self) -> None:
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
+        self.on_resize(self.window.width, self.window.height)
         self.manager.enable()
+
+    def on_resize(self, width: int, height: int) -> None:
+        super().on_resize(width, height)
+        self.background.width = width
+        self.background.height = height
+        self.background.center_x = width / 2
+        self.background.center_y = height / 2
 
     def on_draw(self) -> None:
         self.clear()
+        self.background_list.draw()
         self.manager.draw()
