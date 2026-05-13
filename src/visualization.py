@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 13:45:51 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 14:34:37 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -14,6 +14,7 @@ import random
 import arcade
 import math
 from typing import Callable
+from arcade.types import LBWH, LRBT
 from src.flight_network import FlightNetwork
 from src.time_graph import TemporalNode
 
@@ -365,6 +366,26 @@ class SimulationView(arcade.View):
     def on_resize(self, width: int, height: int) -> None:
         """Handle window resize: recompute tile sizing and rebuild sprites."""
         super().on_resize(width, height)
+
+        if hasattr(self, 'state') and self.state == "ESCAPE":
+            if hasattr(self, "camera"):
+                self.camera.viewport = LBWH(0, 0, width, height)
+            if hasattr(self, "static_camera"):
+                self.static_camera.viewport = LBWH(0, 0, width, height)
+            return
+
+        if hasattr(self, "camera"):
+            self.camera.viewport = LBWH(0, 0, width, height)
+            self.camera.projection = LRBT(0.0, float(width),
+                                          0.0, float(height))
+            self.camera.bottom_left = (0, 0)
+
+        if hasattr(self, "static_camera"):
+            self.static_camera.viewport = LBWH(0, 0, width, height)
+            self.static_camera.projection = LRBT(0.0, float(width),
+                                                 0.0, float(height))
+            self.static_camera.bottom_left = (0, 0)
+
         self.road_sprites.clear()
         self.hub_sprites.clear()
         self.lava_sprites.clear()
@@ -411,9 +432,6 @@ class SimulationView(arcade.View):
             exit_x, exit_y = self._get_hub_pixel_coord(exit_node)
             self.ship_sprite.center_x = exit_x + (self.tile_size * 5)
             self.ship_sprite.center_y = exit_y
-
-        self.camera = arcade.Camera2D()
-        self.static_camera = arcade.Camera2D()
 
     def on_draw(self) -> None:
         """Render the current frame: draw background and map sprites."""
