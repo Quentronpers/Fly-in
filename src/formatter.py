@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/06 10:12:41 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 10:00:52 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 13:08:30 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -25,6 +25,10 @@ class Formatter():
             A list of turns, where each turn is a list of node names
             representing the positions of drones at that turn.
         """
+        if not self.solver.paths:
+            return []
+
+        target_hub = self.solver.paths[0][-1].hub_name
         turn: int = 1
         final_output: list[str] = []
         while True:
@@ -32,10 +36,15 @@ class Formatter():
             drone_id: int = 1
             for path in self.solver.paths:
                 if turn <= len(path) - 1:
-                    current_turn.append(f"D{drone_id}-{path[turn].hub_name}")
+                    current_node = path[turn].hub_name
+                    previous_node = path[turn - 1].hub_name
+                    if current_node != previous_node:
+                        current_turn.append(f"D{drone_id}-{current_node}")
                 drone_id += 1
             if not current_turn:
-                break
+                if all(turn >= len(p) or p[turn].hub_name
+                       == target_hub for p in self.solver.paths):
+                    break
             final_output.append(" ".join(current_turn))
             turn += 1
 

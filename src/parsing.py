@@ -6,11 +6,10 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/12 10:13:22 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 13:41:44 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
-import sys
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Literal
 from enum import Enum
@@ -128,19 +127,32 @@ class MapParser():
         """
         try:
             with open(filepath, 'r') as file:
+                first_line = ""
+                for line in file:
+                    clean_line = line.strip()
+                    if clean_line and not clean_line.startswith("#"):
+                        first_line = clean_line
+                        break
+
+                if not first_line.startswith("nb_drones"):
+                    raise ValueError("The first non-empty, non-comment"
+                                     " line must start with 'nb_drones' "
+                                     "to specify the number of drones.")
+
+                self._dispatch(first_line)
+
                 for line in file:
                     line = line.strip()
                     if line and not line.startswith("#"):
                         self._dispatch(line)
+
         except FileNotFoundError:
-            print(f"Error: File '{filepath}' not found.")
-            sys.exit(1)
+            raise FileNotFoundError(f"File '{filepath}' not found. "
+                                    "Please check the file path.")
         except ValueError as ve:
-            print(f"Value error while parsing the file: {ve}")
-            sys.exit(1)
+            raise ValueError(f"Parsing error: {ve}")
         except Exception as e:
-            print(f"An error occurred while loading the file: {e}")
-            sys.exit(1)
+            raise Exception(f"An unexpected error occurred while parsing: {e}")
 
     def _parse_node(self, line: str) -> MapNode:
         """Parse a node definition line and return a MapNode instance.
@@ -188,15 +200,22 @@ class MapParser():
             self.drone_number = int(line.split()[1])
 
         elif line.startswith("start_hub"):
+            if self.entry_node is not None:
+                raise ValueError("Multiple start_hub definitions detected.")
             self.entry_node = line.split()[1]
             new_node = self._parse_node(line)
             self.nodes[new_node.name] = new_node
 
         elif line.startswith("hub"):
             new_node = self._parse_node(line)
+            if new_node.name in self.nodes:
+                raise ValueError(f"Duplicate hub name '{new_node.name}'"
+                                 " detected.")
             self.nodes[new_node.name] = new_node
 
         elif line.startswith("end_hub"):
+            if self.exit_node is not None:
+                raise ValueError("Multiple end_hub definitions detected.")
             self.exit_node = line.split()[1]
             new_node = self._parse_node(line)
             self.nodes[new_node.name] = new_node

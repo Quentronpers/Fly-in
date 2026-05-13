@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 09:37:06 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 13:45:51 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -139,8 +139,10 @@ class SimulationView(arcade.View):
 
     def __init__(self, flight_network: FlightNetwork,
                  paths: list[list[TemporalNode]],
-                 final_output: list[str]) -> None:
+                 final_output: list[str],
+                 on_end: Callable[[int, int, list[str]], None]) -> None:
         super().__init__()
+        self.on_end = on_end
         self.final_output = final_output
         self.flight_network = flight_network
         self.paths = paths
@@ -571,7 +573,6 @@ class SimulationView(arcade.View):
             if self.ship_sprite.scale[0] > 2.0:
                 self.fade_to_black_alpha += delta_time * 200
                 if self.fade_to_black_alpha >= 255:
-                    from src.user_interface import CreditView
-                    self.window.show_view(CreditView(self.total_turns,
-                                                     len(self.paths),
-                                                     self.final_output))
+                    self.on_end(self.total_turns,
+                                len(self.paths),
+                                self.final_output)
