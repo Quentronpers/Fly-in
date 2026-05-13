@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/12 15:10:52 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 10:02:26 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -31,7 +31,8 @@ class MenuView(arcade.View):
         self.v_box = arcade.gui.UIBoxLayout()
         self.t_box = arcade.gui.UIBoxLayout()
         self.background = arcade.Sprite("inc/UI/background.png")
-        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list: arcade.SpriteList[arcade.Sprite] = \
+            arcade.SpriteList()
         self.background_list.append(self.background)
         logo_fly_in = arcade.Sprite("inc/UI/logo_fly_in.png", scale=0.12)
         login = arcade.Sprite("inc/UI/user.png", scale=0.2)
@@ -114,6 +115,7 @@ class MenuView(arcade.View):
 
     def on_draw(self) -> None:
         self.clear()
+        self.window.default_camera.use()
         self.background_list.draw()
         self.manager.draw()
 
@@ -126,7 +128,8 @@ class DifficultySelectionView(arcade.View):
         self.v_box = arcade.gui.UIBoxLayout()
         self.t_box = arcade.gui.UIBoxLayout()
         self.background = arcade.Sprite("inc/UI/background.png")
-        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list: arcade.SpriteList[arcade.Sprite] = \
+            arcade.SpriteList()
         self.background_list.append(self.background)
         logo_fly_in = arcade.Sprite("inc/UI/logo_fly_in.png", scale=0.12)
         login = arcade.Sprite("inc/UI/user.png", scale=0.2)
@@ -214,8 +217,13 @@ class DifficultySelectionView(arcade.View):
         self.background.center_x = width / 2
         self.background.center_y = height / 2
 
+    def on_hide_view(self) -> None:
+        """Disable the UI manager when leaving the view."""
+        self.manager.disable()
+
     def on_draw(self) -> None:
         self.clear()
+        self.window.default_camera.use()
         self.background_list.draw()
         self.manager.draw()
 
@@ -228,7 +236,8 @@ class MapSelectionView(arcade.View):
         self.v_box = arcade.gui.UIBoxLayout()
         self.t_box = arcade.gui.UIBoxLayout()
         self.background = arcade.Sprite("inc/UI/background.png")
-        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list: arcade.SpriteList[arcade.Sprite] = \
+            arcade.SpriteList()
         self.background_list.append(self.background)
         logo_fly_in = arcade.Sprite("inc/UI/logo_fly_in.png", scale=0.12)
         login = arcade.Sprite("inc/UI/user.png", scale=0.2)
@@ -341,8 +350,13 @@ class MapSelectionView(arcade.View):
         self.background.center_x = width / 2
         self.background.center_y = height / 2
 
+    def on_hide_view(self) -> None:
+        """Disable the UI manager when leaving the view."""
+        self.manager.disable()
+
     def on_draw(self) -> None:
         self.clear()
+        self.window.default_camera.use()
         self.background_list.draw()
         self.manager.draw()
 
@@ -356,7 +370,8 @@ class CreditView(arcade.View):
         super().__init__()
         self.scroll_y = -self.window.height - 200
         self.background = arcade.Sprite("inc/UI/credit_background.png")
-        self.background_list: arcade.SpriteList = arcade.SpriteList()
+        self.background_list: arcade.SpriteList[arcade.Sprite] = \
+            arcade.SpriteList()
         self.background_list.append(self.background)
         self.current_fade = 255.0
 
@@ -407,6 +422,7 @@ class CreditView(arcade.View):
 
     def on_draw(self) -> None:
         self.clear()
+        self.window.default_camera.use()
         self.background_list.draw()
         arcade.draw_lbwh_rectangle_filled(
             0, 0,
@@ -418,5 +434,4 @@ class CreditView(arcade.View):
 
     def on_key_press(self, key: int, modifiers: int) -> None:
         if key == arcade.key.ESCAPE:
-            from src.user_interface import MenuView
             self.window.show_view(MenuView())
