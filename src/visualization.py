@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/12 15:03:45 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 09:37:06 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -16,6 +16,32 @@ import math
 from typing import Callable
 from src.flight_network import FlightNetwork
 from src.time_graph import TemporalNode
+
+
+class ExplosionEffect(arcade.Sprite):
+    """Sprite representing an explosion effect,
+    expanding and fading over time."""
+    def __init__(self,
+                 texture_list: list[arcade.Texture],
+                 scale: float,
+                 animation_speed: float = 1 / 20.0) -> None:
+        super().__init__(texture_list[0], scale=scale)
+        self.texture_list = texture_list
+        self.current_frame_index = 0
+        self.time_since_last_frame = 0.0
+        self.animation_speed = animation_speed
+
+    def update_animation(self, delta_time: float = 1 / 60.0) -> None:
+        self.time_since_last_frame += delta_time
+
+        if self.time_since_last_frame >= self.animation_speed:
+            self.time_since_last_frame = 0.0
+            self.current_frame_index += 1
+
+            if self.current_frame_index < len(self.texture_list):
+                self.texture = self.texture_list[self.current_frame_index]
+            else:
+                self.kill()
 
 
 class DroneSprite(arcade.Sprite):
@@ -156,7 +182,13 @@ class SimulationView(arcade.View):
 
         self.exploding_sprite: arcade.SpriteList[arcade.Sprite] = \
             arcade.SpriteList()
+        self.active_explosions: arcade.SpriteList[ExplosionEffect] = \
+            arcade.SpriteList()
         self.fade_to_black_alpha = 0.0
+
+        self.camera = arcade.Camera2D()
+        self.static_camera = arcade.Camera2D()
+        self.shake_intensity = 0.0
 
     def _parse_color(self, color_name: str) -> tuple[int, int, int]:
         """Resolve a color name to an (R, G, B) tuple.
@@ -181,6 +213,10 @@ class SimulationView(arcade.View):
             "./inc/topdown_assets/Tiles/Tiles.png")
         master_lava_tile_set = arcade.load_texture(
             "./inc/topdown_assets/Tiles/Lava.png")
+        master_explosion_tile_set = arcade.load_texture(
+            "./inc/topdown_assets/"
+            "Effects/explosion pack 1/Explosions pack/explosion-1-g/"
+            "spritesheet.png")
         textures: dict[str, arcade.Texture | list[arcade.Texture]] = {}
 
         textures["road"] = master_road_tile_set.crop(x=352, y=64,
@@ -194,20 +230,30 @@ class SimulationView(arcade.View):
             lava_frames.append(frame)
         textures["lava"] = lava_frames
 
+        explosion_frames = []
+        for i in range(7):
+            frame = master_explosion_tile_set.crop(x=i * 48, y=0,
+                                                   width=48, height=48)
+            explosion_frames.append(frame)
+        textures["explosion"] = explosion_frames
+
         return textures
 
     def _setup_map(self) -> None:
         """Create sprite lists for background lava, roads, contours,
         and hubs."""
-        for y in range(0, int(self.height / self.tile_size) + 1):
-            for x in range(0, int(self.width / self.tile_size) + 1):
+        bg_tile_size = 64
+        bg_scale = bg_tile_size / 32.0
+
+        for y in range(0, int(self.window.height / bg_tile_size) + 2):
+            for x in range(0, int(self.window.width / bg_tile_size) + 2):
                 lava_tex = self.textures["lava"]
                 if isinstance(lava_tex, list):
-                    lava_sprite = LavaTile(lava_tex, scale=self.sprite_scale)
-                    lava_sprite.center_x = (x * self.tile_size) + \
-                        (self.tile_size / 2)
-                    lava_sprite.center_y = (y * self.tile_size) + \
-                        (self.tile_size / 2)
+                    lava_sprite = LavaTile(lava_tex, scale=bg_scale)
+                    lava_sprite.center_x = (x * bg_tile_size) + \
+                        (bg_tile_size / 2)
+                    lava_sprite.center_y = (y * bg_tile_size) + \
+                        (bg_tile_size / 2)
                     self.lava_sprites.append(lava_sprite)
 
         for connection in self.flight_network.raw_connections:
@@ -293,9 +339,22 @@ class SimulationView(arcade.View):
         Returns:
             A tuple (screen_x, screen_y) in pixels.
         """
-        screen_x = self.origin_x + (x * self.tile_size) + (self.tile_size / 2)
-        screen_y = self.origin_y + (y * self.tile_size) + (self.tile_size / 2)
+        screen_x = self.origin_x + ((x - getattr(self, "min_x", 0))
+                                    * self.tile_size)
+        screen_y = self.origin_y + ((y - getattr(self, "min_y", 0))
+                                    * self.tile_size)
         return screen_x, screen_y
+
+    def _spawn_explosion(self, target: arcade.Sprite) -> None:
+        exp_textures = self.textures.get("explosion")
+
+        if not exp_textures or not isinstance(exp_textures, list):
+            return
+
+        explosion = ExplosionEffect(exp_textures, scale=target.scale[0])
+        explosion.center_x = target.center_x
+        explosion.center_y = target.center_y
+        self.active_explosions.append(explosion)
 
     def on_show_view(self) -> None:
         """Called when the view is displayed. Initialize sizing."""
@@ -310,30 +369,55 @@ class SimulationView(arcade.View):
         self.contour_sprites.clear()
         self.road_shadows.clear()
         self.hub_shadows.clear()
-        max_x, max_y = self.flight_network.max_coord()
-        graph_width_tiles = max_x + 4
-        graph_height_tiles = max_y + 1
-        screen_width_tiles = graph_width_tiles + 4
-        screen_height_tiles = graph_height_tiles + 4
+
+        all_x = [node.x_coordinate for node
+                 in self.flight_network.nodes.values()]
+        all_y = [node.y_coordinate for node
+                 in self.flight_network.nodes.values()]
+
+        self.min_x = min(all_x) if all_x else 0
+        self.max_x = max(all_x) if all_x else 0
+        self.min_y = min(all_y) if all_y else 0
+        self.max_y = max(all_y) if all_y else 0
+
+        virtual_max_x = self.max_x + 8
+
+        graph_span_x = virtual_max_x - self.min_x
+        graph_span_y = self.max_y - self.min_y
+
+        screen_width_tiles = graph_span_x + 6
+        screen_height_tiles = graph_span_y + 6
+
         max_pixels_per_tile_x = width / screen_width_tiles
         max_pixels_per_tile_y = height / screen_height_tiles
         self.tile_size = min(max_pixels_per_tile_x, max_pixels_per_tile_y)
         self.sprite_scale = self.tile_size / 32.0
-        actual_graph_pixel_width = graph_width_tiles * self.tile_size
-        actual_graph_pixel_height = graph_height_tiles * self.tile_size
-        self.origin_x = (width - actual_graph_pixel_width) / 2
-        self.origin_y = (height - actual_graph_pixel_height) / 2
+
+        graph_pixel_width = graph_span_x * self.tile_size
+        graph_pixel_height = graph_span_y * self.tile_size
+
+        self.origin_x = (width - graph_pixel_width) / 2
+        self.origin_y = (height - graph_pixel_height) / 2
+
         self._setup_map()
         for drone in self.drone_sprites:
             drone.scale = self.sprite_scale * 0.5
-        exit_node = self.flight_network.exit_node
-        exit_x, exit_y = self._get_hub_pixel_coord(exit_node)
-        self.ship_sprite.center_x = exit_x + (self.tile_size * 1.5)
-        self.ship_sprite.center_y = exit_y
+        if self.state == "SIMULATION":
+            self.ship_sprite.scale = self.sprite_scale * 0.1
+
+            exit_node = self.flight_network.exit_node
+            exit_x, exit_y = self._get_hub_pixel_coord(exit_node)
+            self.ship_sprite.center_x = exit_x + (self.tile_size * 5)
+            self.ship_sprite.center_y = exit_y
+
+        self.camera = arcade.Camera2D()
+        self.static_camera = arcade.Camera2D()
 
     def on_draw(self) -> None:
         """Render the current frame: draw background and map sprites."""
         self.clear()
+
+        self.camera.use()
         self.lava_sprites.draw()
         self.road_shadows.draw()
         self.hub_shadows.draw()
@@ -342,6 +426,9 @@ class SimulationView(arcade.View):
         self.hub_sprites.draw()
         self.exploding_sprite.draw()
         self.drone_sprites.draw()
+        self.active_explosions.draw()
+
+        self.static_camera.use()
         self.ship_list.draw()
 
         if self.state == "ESCAPE":
@@ -441,17 +528,35 @@ class SimulationView(arcade.View):
                 angle_rad = math.atan2(dx, dy)
                 self.ship_sprite.angle = math.degrees(angle_rad) - 90
 
-            if random.random() < 0.02 and len(self.hub_sprites) > 0:
+            if random.random() < 0.07 and len(self.hub_sprites) > 0:
                 target = random.choice(self.hub_sprites)
+                self._spawn_explosion(target)
                 self.hub_sprites.remove(target)
                 target.color = arcade.color.ORANGE
                 self.exploding_sprite.append(target)
+                self.shake_intensity = 15.0
 
-            if random.random() < 0.04 and len(self.road_sprites) > 0:
+            if random.random() < 0.1 and len(self.road_sprites) > 0:
                 target = random.choice(self.road_sprites)
+                self._spawn_explosion(target)
                 self.road_sprites.remove(target)
                 target.color = arcade.color.ORANGE
                 self.exploding_sprite.append(target)
+                self.shake_intensity = 10.0
+
+            self.active_explosions.update_animation(delta_time)
+
+            if self.shake_intensity > 0:
+                shake_x = random.uniform(-self.shake_intensity,
+                                         self.shake_intensity)
+                shake_y = random.uniform(-self.shake_intensity,
+                                         self.shake_intensity)
+                self.camera.bottom_left = (shake_x, shake_y)
+
+                self.shake_intensity = max(0.0, self.shake_intensity -
+                                           (delta_time * 40.0))
+            else:
+                self.camera.bottom_left = (0, 0)
 
             for exp in self.exploding_sprite:
                 exp_sx, exp_sy = exp.scale
