@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 13:47:30 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/13 13:52:37 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -315,35 +315,41 @@ class MapSelectionView(arcade.View):
 
     def launch_simulation(self, map_name: str) -> None:
         """Parse, solve and launch the simulation for the selected map."""
+        try:
+            parser = MapParser()
+            parser.load_from_file(map_name)
 
-        parser = MapParser()
-        parser.load_from_file(map_name)
+            network = FlightNetwork(parser.nodes, parser.connections,
+                                    parser.get_entry_node(),
+                                    parser.get_exit_node())
 
-        network = FlightNetwork(parser.nodes, parser.connections,
-                                parser.get_entry_node(),
-                                parser.get_exit_node())
+            assert parser.drone_number, "Fatal: Number of drones must > 0."
+            builder = TimeGraphBuilder(network, parser.drone_number)
+            time_graph = builder.build()
 
-        assert parser.drone_number, "Fatal: Number of drones must > 0."
-        builder = TimeGraphBuilder(network, parser.drone_number)
-        time_graph = builder.build()
+            solver = MaxFlowSolver()
+            solver.solve(time_graph.nodes[f"{network.entry_node}_T0"],
+                         network.exit_node, parser.drone_number)
 
-        solver = MaxFlowSolver()
-        solver.solve(time_graph.nodes[f"{network.entry_node}_T0"],
-                     network.exit_node, parser.drone_number)
+            formatter = Formatter(solver)
+            final_output = formatter.drones_to_turns()
 
-        formatter = Formatter(solver)
-        final_output = formatter.drones_to_turns()
+            def transition_to_credits(total_turns: int, num_drones: int,
+                                      final_output: list[str]) -> None:
+                self.window.show_view(CreditView(total_turns, num_drones,
+                                                 final_output))
 
-        def transition_to_credits(total_turns: int, num_drones: int,
-                                  final_output: list[str]) -> None:
-            self.window.show_view(CreditView(total_turns, num_drones,
-                                             final_output))
-
-        sim_view = SimulationView(network, solver.paths,
-                                  final_output,
-                                  transition_to_credits)
-        self.window.show_view(sim_view)
-        sim_view.on_resize(self.window.width, self.window.height)
+            sim_view = SimulationView(network, solver.paths,
+                                      final_output,
+                                      transition_to_credits)
+            self.window.show_view(sim_view)
+            sim_view.on_resize(self.window.width, self.window.height)
+        except ValueError as e:
+            print(f"Error loading map: {e}")
+        except FileNotFoundError as e:
+            print(f"Error loading map: {e}")
+        except Exception as e:
+            print(f"An unexpected error occurred: {e}")
 
     def on_show_view(self) -> None:
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
