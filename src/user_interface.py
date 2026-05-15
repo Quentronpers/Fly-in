@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/15 07:57:28 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/15 09:07:31 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -105,6 +105,7 @@ class MenuView(arcade.View):
 
     def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
+
         self.background.width = width
         self.background.height = height
         self.background.center_x = width / 2
@@ -212,6 +213,7 @@ class DifficultySelectionView(arcade.View):
 
     def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
+
         self.background.width = width
         self.background.height = height
         self.background.center_x = width / 2
@@ -358,6 +360,7 @@ class MapSelectionView(arcade.View):
 
     def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
+
         self.background.width = width
         self.background.height = height
         self.background.center_x = width / 2
@@ -422,6 +425,7 @@ class CreditView(arcade.View):
 
     def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
+
         self.background.width = width
         self.background.height = height
         self.background.center_x = width / 2
@@ -437,7 +441,11 @@ class CreditView(arcade.View):
 
     def on_draw(self) -> None:
         self.clear()
-        self.window.default_camera.use()
+        f_width, f_height = self.window.get_framebuffer_size()
+
+        self.window.default_camera.viewport = arcade.LBWH(0, 0,
+                                                          f_width, f_height)
+
         self.background_list.draw()
         arcade.draw_lbwh_rectangle_filled(
             0, 0,
