@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/15 09:07:31 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/15 10:32:17 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -338,6 +338,15 @@ class MapSelectionView(arcade.View):
 
             def transition_to_credits(total_turns: int, num_drones: int,
                                       final_output: list[str]) -> None:
+                print("\n" + "="*30)
+                print("     WARTHOG MOVEMENT LOG     ")
+                print("="*30)
+                print(f"Total Warthogs Deployed: {num_drones}" +
+                      f" | Total Turns to Evacuation: {total_turns}")
+                print("="*30)
+                for line in final_output:
+                    print(line)
+                print("="*30 + "\n")
                 self.window.show_view(CreditView(total_turns, num_drones,
                                                  final_output))
 
