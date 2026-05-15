@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 14:51:14 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 13:52:37 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/15 07:57:28 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -426,6 +426,8 @@ class CreditView(arcade.View):
         self.background.height = height
         self.background.center_x = width / 2
         self.background.center_y = height / 2
+        self.text_block.x = width / 2
+        self.text_block.y = self.scroll_y
 
     def on_update(self, delta_time: float) -> None:
         if self.current_fade > 150:
