@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/15 09:58:37 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/15 10:12:01 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -550,6 +550,20 @@ class SimulationView(arcade.View):
 
             if random.random() < 0.07 and len(self.hub_sprites) > 0:
                 target = random.choice(self.hub_sprites)
+                index = self.hub_sprites.index(target)
+                shadow = self.hub_shadows[index]
+                self.hub_shadows.remove(shadow)
+                shadow.color = arcade.color.ORANGE
+                self.exploding_sprite.append(shadow)
+
+                for contour in self.contour_sprites:
+                    if math.isclose(contour.center_x, target.center_x) \
+                          and math.isclose(contour.center_y, target.center_y):
+                        self.contour_sprites.remove(contour)
+                        contour.color = arcade.color.ORANGE
+                        self.exploding_sprite.append(contour)
+                        break
+
                 self._spawn_explosion(target)
                 self.hub_sprites.remove(target)
                 target.color = arcade.color.ORANGE
@@ -558,6 +572,13 @@ class SimulationView(arcade.View):
 
             if random.random() < 0.1 and len(self.road_sprites) > 0:
                 target = random.choice(self.road_sprites)
+
+                index = self.road_sprites.index(target)
+                shadow = self.road_shadows[index]
+                self.road_shadows.remove(shadow)
+                shadow.color = arcade.color.ORANGE
+                self.exploding_sprite.append(shadow)
+
                 self._spawn_explosion(target)
                 self.road_sprites.remove(target)
                 target.color = arcade.color.ORANGE
