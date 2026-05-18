@@ -6,13 +6,15 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:24:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 10:40:17 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 14:51:24 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
 from src.views.menu_views import MenuView
 import arcade
 import sys
+import pyglet
+pyglet.options['audio'] = ('silent',)
 
 
 def main() -> None:
