@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/06 09:03:37 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/07 10:07:06 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:58:01 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -16,14 +16,26 @@ from collections import deque
 
 
 class MaxFlowSolver():
+    """An Edmonds-Karp based solver for calculating maximum flow.
+    """
 
     def __init__(self) -> None:
+        """Initialize the solver with an empty list of paths."""
         self.paths: list[list[TemporalNode]] = []
 
     def bfs(self, start_node: TemporalNode,
             target_hub_name: str
             ) -> tuple[dict[TemporalNode, TemporalEdge],
                        Optional[TemporalNode]]:
+        """Perform a breadth-first search to find an augmenting path.
+
+        Args:
+            start_node: The starting temporal node.
+            target_hub_name: The name of the destination hub.
+
+        Returns:
+            A tuple of the parent edges dict and the target node if found.
+        """
         queue: deque[TemporalNode] = deque([start_node])
         visited: set[TemporalNode] = {start_node}
         parent_edge: dict[TemporalNode, TemporalEdge] = {}
@@ -46,6 +58,16 @@ class MaxFlowSolver():
     def solve(self, start_node: TemporalNode,
               target_hub_name: str,
               num_drones: int) -> int:
+        """Calculate the max flow and extract paths to push the drones.
+
+        Args:
+            start_node: The starting temporal node.
+            target_hub_name: The destination hub.
+            num_drones: The total number of drones to route.
+
+        Returns:
+            The total number of turns required.
+        """
 
         max_flow: int = 0
 
@@ -79,6 +101,15 @@ class MaxFlowSolver():
 
     def extract_paths(self, start_node: TemporalNode,
                       num_drones: int) -> list[list[TemporalNode]]:
+        """Reconstruct drone paths based on the flow calculated.
+
+        Args:
+            start_node: The entry node.
+            num_drones: The total number of drone paths to extract.
+
+        Returns:
+            A list of node sequences, one for each drone path.
+        """
 
         paths: list[list[TemporalNode]] = []
 

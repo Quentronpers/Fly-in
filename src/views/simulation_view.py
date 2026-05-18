@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/18 08:44:26 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 10:20:08 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 11:01:30 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -240,6 +240,11 @@ class SimulationView(arcade.View):
         return screen_x, screen_y
 
     def _spawn_explosion(self, target: arcade.Sprite) -> None:
+        """Spawn an explosion effect at the given target location.
+
+        Args:
+            target: The sprite marking the explosion center.
+        """
         exp_textures = self.textures.get("explosion")
 
         if not exp_textures or not isinstance(exp_textures, list):
@@ -255,7 +260,12 @@ class SimulationView(arcade.View):
         self.on_resize(self.window.width, self.window.height)
 
     def on_resize(self, width: int, height: int) -> None:
-        """Handle window resize: recompute tile sizing and rebuild sprites."""
+        """Handle window resize: recompute tile sizing and rebuild sprites.
+
+        Args:
+            width: The requested view width.
+            height: The requested view height.
+        """
         super().on_resize(width, height)
 
         if hasattr(self, 'state') and self.state == "ESCAPE":
@@ -352,6 +362,11 @@ class SimulationView(arcade.View):
                 )
 
     def on_update(self, delta_time: float) -> None:
+        """Update game state for animations, movement, and camera shake.
+
+        Args:
+            delta_time: Time elapsed since the last frame.
+        """
         """Update per-frame animation state (currently lava tiles)."""
         self.lava_sprites.update_animation(delta_time)
         if self.state == "SIMULATION":

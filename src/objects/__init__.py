@@ -6,6 +6,8 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/18 08:42:04 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 08:42:05 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:53:26 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
+
+"""Fly-in objects package containing game sprites like drone and lava."""

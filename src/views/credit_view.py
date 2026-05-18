@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/18 08:44:20 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 09:00:20 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:59:31 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -19,6 +19,13 @@ class CreditView(arcade.View):
     def __init__(self, total_turns: int,
                  num_drones: int,
                  final_output: list[str]) -> None:
+        """Initialize the credit view.
+
+        Args:
+            total_turns: Number of turns taken for the simulation.
+            num_drones: Number of drones utilized.
+            final_output: A log of movements for each turn.
+        """
         super().__init__()
         self.scroll_y = -self.window.height - 200
         self.background = arcade.Sprite("inc/UI/credit_background.png")
@@ -56,10 +63,17 @@ class CreditView(arcade.View):
             width=800)
 
     def on_show_view(self) -> None:
+        """Handle view activation."""
         arcade.set_background_color(arcade.color.BLACK)
         self.on_resize(self.window.width, self.window.height)
 
     def on_resize(self, width: int, height: int) -> None:
+        """Handle window resizing.
+
+        Args:
+            width: The newly requested window width.
+            height: The newly requested window height.
+        """
         super().on_resize(width, height)
 
         self.background.width = width
@@ -70,12 +84,18 @@ class CreditView(arcade.View):
         self.text_block.y = self.scroll_y
 
     def on_update(self, delta_time: float) -> None:
+        """Update credit details (scroll and fade).
+
+        Args:
+            delta_time: Elapsed time since the last update.
+        """
         if self.current_fade > 150:
             self.current_fade -= delta_time * 100
         self.scroll_y += 120 * delta_time
         self.text_block.y = self.scroll_y
 
     def on_draw(self) -> None:
+        """Render the credits to the screen."""
         self.clear()
         f_width, f_height = self.window.get_framebuffer_size()
 
@@ -92,6 +112,12 @@ class CreditView(arcade.View):
         self.text_block.draw()
 
     def on_key_press(self, key: int, modifiers: int) -> None:
+        """Handle key press events.
+
+        Args:
+            key: The pressed key code.
+            modifiers: The requested modifier keys pressed.
+        """
         if key == arcade.key.ESCAPE:
             from src.views.menu_views import MenuView
             self.window.show_view(MenuView())

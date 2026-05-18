@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 08:53:17 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/06 09:03:24 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 11:02:00 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -14,6 +14,7 @@ from src.parsing import MapNode, Connection
 
 
 class FlightNetwork():
+    """Manages the network of map nodes and spatial representations."""
 
     def __init__(self,
                  nodes: dict[str, MapNode],
@@ -40,6 +41,7 @@ class FlightNetwork():
         self._rasterize_all_connections()
 
     def _expand_grid(self) -> None:
+        """Multiply node coordinates by grid spacing to expand the grid."""
         for node in self.nodes.values():
             node.x_coordinate *= self.grid_spacing
             node.y_coordinate *= self.grid_spacing

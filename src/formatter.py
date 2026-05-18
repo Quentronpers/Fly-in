@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/06 10:12:41 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 13:08:30 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:58:10 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -14,8 +14,14 @@ from src.solver import MaxFlowSolver
 
 
 class Formatter():
+    """Format solver output into drone coordinate paths per turn."""
 
     def __init__(self, solver: MaxFlowSolver) -> None:
+        """Initialize formatter with a solver instance.
+
+        Args:
+            solver: The populated max flow solver.
+        """
         self.solver = solver
 
     def drones_to_turns(self) -> list[str]:

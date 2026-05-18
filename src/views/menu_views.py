@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/18 08:44:22 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 08:58:22 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 11:00:21 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -100,11 +100,18 @@ class MenuView(arcade.View):
         self.manager.add(anchor)
 
     def on_show_view(self) -> None:
+        """Handle view activation."""
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
         self.on_resize(self.window.width, self.window.height)
         self.manager.enable()
 
     def on_resize(self, width: int, height: int) -> None:
+        """Handle window resizing.
+
+        Args:
+            width: The newly requested window width.
+            height: The newly requested window height.
+        """
         super().on_resize(width, height)
 
         self.background.width = width
@@ -113,9 +120,11 @@ class MenuView(arcade.View):
         self.background.center_y = height / 2
 
     def on_hide_view(self) -> None:
+        """Disable interactions when view is hidden."""
         self.manager.disable()
 
     def on_draw(self) -> None:
+        """Render the menu view elements."""
         self.clear()
         self.window.default_camera.use()
         self.background_list.draw()
@@ -123,8 +132,10 @@ class MenuView(arcade.View):
 
 
 class DifficultySelectionView(arcade.View):
+    """View to select a specific map difficulty tier."""
 
     def __init__(self) -> None:
+        """Initialize the difficulty selection menu."""
         super().__init__()
         self.manager = arcade.gui.UIManager()
         self.v_box = arcade.gui.UIBoxLayout()
@@ -208,11 +219,18 @@ class DifficultySelectionView(arcade.View):
         self.manager.add(anchor)
 
     def on_show_view(self) -> None:
+        """Handle view activation."""
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
         self.on_resize(self.window.width, self.window.height)
         self.manager.enable()
 
     def on_resize(self, width: int, height: int) -> None:
+        """Handle window resizing.
+
+        Args:
+            width: The newly requested window width.
+            height: The newly requested window height.
+        """
         super().on_resize(width, height)
 
         self.background.width = width
@@ -225,6 +243,7 @@ class DifficultySelectionView(arcade.View):
         self.manager.disable()
 
     def on_draw(self) -> None:
+        """Render the difficulty view elements."""
         self.clear()
         self.window.default_camera.use()
         self.background_list.draw()
@@ -232,8 +251,14 @@ class DifficultySelectionView(arcade.View):
 
 
 class MapSelectionView(arcade.View):
+    """View to select a specific map from a selected difficulty tier."""
 
     def __init__(self, difficulty: str) -> None:
+        """Initialize map selection list.
+
+        Args:
+            difficulty: The requested difficulty level directory to scan.
+        """
         super().__init__()
         self.manager = arcade.gui.UIManager()
         self.v_box = arcade.gui.UIBoxLayout()
@@ -364,11 +389,18 @@ class MapSelectionView(arcade.View):
             print(f"An unexpected error occurred: {e}")
 
     def on_show_view(self) -> None:
+        """Handle view activation."""
         arcade.set_background_color(arcade.color.DARK_BLUE_GRAY)
         self.on_resize(self.window.width, self.window.height)
         self.manager.enable()
 
     def on_resize(self, width: int, height: int) -> None:
+        """Handle window resizing.
+
+        Args:
+            width: The newly requested window width.
+            height: The newly requested window height.
+        """
         super().on_resize(width, height)
 
         self.background.width = width
@@ -377,10 +409,11 @@ class MapSelectionView(arcade.View):
         self.background.center_y = height / 2
 
     def on_hide_view(self) -> None:
-        """Disable the UI manager when leaving the view."""
+        """Disable interactions when view is hidden."""
         self.manager.disable()
 
     def on_draw(self) -> None:
+        """Render the map Selection elements."""
         self.clear()
         self.window.default_camera.use()
         self.background_list.draw()

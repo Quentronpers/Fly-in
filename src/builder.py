@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 08:28:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/12 10:01:53 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:58:21 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -16,13 +16,25 @@ from src.parsing import ZoneType
 
 
 class TimeGraphBuilder:
+    """Takes a flight network and transforms it into a time graph."""
 
     def __init__(self, flight_network: FlightNetwork, num_drone: int) -> None:
+        """Initialize the builder.
+
+        Args:
+            flight_network: The spatial network layout.
+            num_drone: The number of drones acting like flow constraints.
+        """
         self.flight_network = flight_network
         self.num_drone = num_drone
         self.max_turns = (len(flight_network.nodes) * 2) + self.num_drone
 
     def build(self) -> TimeGraph:
+        """Execute the building of the time graph.
+
+        Returns:
+            The created TimeGraph holding temporal node and edge networks.
+        """
         time_graph = TimeGraph()
 
         for turn in range(self.max_turns + 1):

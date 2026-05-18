@@ -19,6 +19,12 @@ from src.time_graph import TemporalNode
 class DroneSprite(arcade.Sprite):
     """Sprite representing a drone in the flight network."""
     def __init__(self, path: list[TemporalNode], scale: float) -> None:
+        """Initialize the drone sprite with a specific path and scale.
+
+        Args:
+            path: A list of temporal nodes defining the path.
+            scale: A multiplication factor for the texture size.
+        """
         super().__init__("./inc/topdown_assets/halo themed/"
                          "warthog sans fond.png",
                          scale=scale * 0.5)
@@ -29,6 +35,12 @@ class DroneSprite(arcade.Sprite):
                         get_pixel_coordinates: Callable[[str],
                                                         tuple[float,
                                                               float]]) -> None:
+        """Update the position of the drone based on the current time.
+
+        Args:
+            current_time: The current simulation time (turns/fractional turns).
+            get_pixel_coordinates: A function matching node names to pixels.
+        """
         turn: int = int(current_time)
         fractional = current_time - turn
 

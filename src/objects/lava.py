@@ -22,6 +22,12 @@ class LavaTile(arcade.Sprite):
     """
 
     def __init__(self, animation_frames: list[arcade.Texture], scale: float):
+        """Initialize the lava tile sprite.
+
+        Args:
+            animation_frames: A list of textures forming the animation cycle.
+            scale: A multiplier for the tile size.
+        """
         self.frames = animation_frames
         self.current_frame_index = 0
         super().__init__(self.frames[self.current_frame_index], scale=scale)

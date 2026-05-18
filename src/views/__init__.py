@@ -9,3 +9,5 @@
 #  Updated: 2026/05/18 08:42:08 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
+
+"""Fly-in views package containing all user interface screens and menus."""

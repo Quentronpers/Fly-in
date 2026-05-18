@@ -20,6 +20,13 @@ class ExplosionEffect(arcade.Sprite):
                  texture_list: list[arcade.Texture],
                  scale: float,
                  animation_speed: float = 1 / 20.0) -> None:
+        """Initialize the explosion effect sprite.
+
+        Args:
+            texture_list: The sequence of textures forming the explosion.
+            scale: A multiplier for the explosion size.
+            animation_speed: Time interval between frame updates in seconds.
+        """
         super().__init__(texture_list[0], scale=scale)
         self.texture_list = texture_list
         self.current_frame_index = 0
@@ -27,6 +34,11 @@ class ExplosionEffect(arcade.Sprite):
         self.animation_speed = animation_speed
 
     def update_animation(self, delta_time: float = 1 / 60.0) -> None:
+        """Advance the explosion animation by delta_time seconds.
+
+        Args:
+            delta_time: Time elapsed since the last update in seconds.
+        """
         self.time_since_last_frame += delta_time
 
         if self.time_since_last_frame >= self.animation_speed:
