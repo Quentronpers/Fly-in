@@ -6,11 +6,11 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:24:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 13:56:54 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 08:57:56 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
-from src.user_interface import MenuView
+from src.views.menu_views import MenuView
 import arcade
 import sys
 

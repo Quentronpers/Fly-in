@@ -1,12 +1,12 @@
 # ************************************************************************* #
 #                                                                           #
 #                                                      :::      ::::::::    #
-#  visualization.py                                  :+:      :+:    :+:    #
+#  simulation_view.py                                :+:      :+:    :+:    #
 #                                                  +:+ +:+         +:+      #
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
-#  Created: 2026/05/05 09:15:12 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/15 10:12:01 by qdecross        ###   ########.fr        #
+#  Created: 2026/05/18 08:44:26 by qdecross        #+#    #+#               #
+#  Updated: 2026/05/18 08:56:50 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -17,118 +17,9 @@ from typing import Callable
 from arcade.types import LBWH, LRBT
 from src.flight_network import FlightNetwork
 from src.time_graph import TemporalNode
-
-
-class ExplosionEffect(arcade.Sprite):
-    """Sprite representing an explosion effect,
-    expanding and fading over time."""
-    def __init__(self,
-                 texture_list: list[arcade.Texture],
-                 scale: float,
-                 animation_speed: float = 1 / 20.0) -> None:
-        super().__init__(texture_list[0], scale=scale)
-        self.texture_list = texture_list
-        self.current_frame_index = 0
-        self.time_since_last_frame = 0.0
-        self.animation_speed = animation_speed
-
-    def update_animation(self, delta_time: float = 1 / 60.0) -> None:
-        self.time_since_last_frame += delta_time
-
-        if self.time_since_last_frame >= self.animation_speed:
-            self.time_since_last_frame = 0.0
-            self.current_frame_index += 1
-
-            if self.current_frame_index < len(self.texture_list):
-                self.texture = self.texture_list[self.current_frame_index]
-            else:
-                self.kill()
-
-
-class DroneSprite(arcade.Sprite):
-    """Sprite representing a drone in the flight network."""
-    def __init__(self, path: list[TemporalNode], scale: float):
-        super().__init__("./inc/topdown_assets/halo themed/"
-                         "warthog sans fond.png",
-                         scale=scale * 0.5)
-        self.path = path
-        self.alpha = 0
-
-    def update_position(self, current_time: float,
-                        get_pixel_coordinates: Callable[[str],
-                                                        tuple[float,
-                                                              float]]) -> None:
-        turn: int = int(current_time)
-        fractional = current_time - turn
-
-        if turn >= len(self.path) - 1:
-            self.alpha = 0
-            return
-
-        self.alpha = 255
-        start_node = self.path[turn]
-        end_node = self.path[turn + 1]
-
-        x1, y1 = get_pixel_coordinates(start_node.hub_name)
-        x2, y2 = get_pixel_coordinates(end_node.hub_name)
-
-        self.center_x = x1 + (x2 - x1) * fractional
-        self.center_y = y1 + (y2 - y1) * fractional
-
-        dx = x2 - x1
-        dy = y2 - y1
-
-        angle_rad = math.atan2(dx, dy)
-
-        angle_deg = math.degrees(angle_rad)
-
-        self.angle = angle_deg
-
-
-class LavaTile(arcade.Sprite):
-    """Animated lava tile sprite with intermittent resting periods.
-
-    The tile cycles through provided frames at a given animation speed and
-    occasionally 'rests' for a randomized duration before animating again.
-    """
-
-    def __init__(self, animation_frames: list[arcade.Texture], scale: float):
-        self.frames = animation_frames
-        self.current_frame_index = 0
-        super().__init__(self.frames[self.current_frame_index], scale=scale)
-        self.time_counter = 0.0
-        self.animation_speed = 0.2
-        self.is_resting = True
-        self.rest_timer = 0.0
-        self.rest_duration = random.uniform(0.0, 40.0)
-
-    def update_animation(self, delta_time: float = 1 / 60) -> None:
-        """Advance the tile animation by delta_time seconds.
-
-        When resting, accumulate rest timer until rest_duration is reached,
-        then begin animation. During animation advance frames according to
-        animation_speed and re-enter resting state when sequence completes.
-        """
-        if self.is_resting:
-            self.rest_timer += delta_time
-            if self.rest_timer >= self.rest_duration:
-                self.is_resting = False
-                self.rest_timer = 0.0
-                self.time_counter = 0.0
-                self.current_frame_index = 1
-                self.texture = self.frames[self.current_frame_index]
-        else:
-            self.time_counter += delta_time
-            if self.time_counter >= self.animation_speed:
-                self.time_counter -= self.animation_speed
-                self.current_frame_index += 1
-                if self.current_frame_index >= len(self.frames):
-                    self.current_frame_index = 0
-                    self.is_resting = True
-                    self.texture = self.frames[0]
-                    self.rest_duration = random.uniform(20.0, 40.0)
-                else:
-                    self.texture = self.frames[self.current_frame_index]
+from src.objects.drone import DroneSprite
+from src.objects.lava import LavaTile
+from src.objects.explosion import ExplosionEffect
 
 
 class SimulationView(arcade.View):
