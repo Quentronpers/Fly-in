@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/13 13:41:44 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:23:05 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -18,6 +18,25 @@ from enum import Enum
 class DroneNumber(BaseModel):
     """Model containing the number of drones to be simulated."""
     drone_number: int
+
+    @field_validator("drone_number")
+    @classmethod
+    def validate_positive(cls, value: int) -> int:
+        """Ensure the number of drones is strictly positive.
+
+        Args:
+            value: The parsed number of drones.
+
+        Returns:
+            The validated number of drones.
+
+        Raises:
+            ValueError: If the number is less than or equal to 0.
+        """
+        if value <= 0:
+            raise ValueError("The number of drones must "
+                             "be a positive integer.")
+        return value
 
 
 class ZoneType(str, Enum):

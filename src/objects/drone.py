@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/18 08:44:28 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 08:51:35 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:19:51 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -18,7 +18,7 @@ from src.time_graph import TemporalNode
 
 class DroneSprite(arcade.Sprite):
     """Sprite representing a drone in the flight network."""
-    def __init__(self, path: list[TemporalNode], scale: float):
+    def __init__(self, path: list[TemporalNode], scale: float) -> None:
         super().__init__("./inc/topdown_assets/halo themed/"
                          "warthog sans fond.png",
                          scale=scale * 0.5)

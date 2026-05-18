@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/05 09:24:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 08:57:56 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/18 10:40:17 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -29,6 +29,10 @@ def main() -> None:
               "Shutting down...")
         arcade.exit()
         sys.exit(130)
+    except Exception as e:
+        print(f"\n[!] An unexpected error occurred: {e}")
+        arcade.exit()
+        sys.exit(1)
 
 
 if __name__ == "__main__":
