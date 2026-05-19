@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/18 08:44:26 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 11:01:30 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/19 15:21:30 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -16,6 +16,7 @@ import math
 from typing import Callable
 from arcade.types import LBWH, LRBT
 from src.flight_network import FlightNetwork
+from src.parsing import ZoneType
 from src.time_graph import TemporalNode
 from src.objects.drone import DroneSprite
 from src.objects.lava import LavaTile
@@ -174,12 +175,25 @@ class SimulationView(arcade.View):
                         self.road_sprites.append(road_sprite)
 
         for node in self.flight_network.nodes.values():
-            if node.color:
-                color_rgb = self._parse_color(node.color)
+            if node.color or node.zone_type != ZoneType.NORMAL:
+                color_rgb = self._parse_color(
+                    node.color if node.color else "white")
+                size_multiplier = 3.5
+                alpha = 128
+
+                if node.zone_type == ZoneType.RESTRICTED:
+                    size_multiplier = 4.5
+                    alpha = 255
+
+                elif node.zone_type == ZoneType.PRIORITY:
+                    size_multiplier = 4.0
+                    alpha = 180
+
                 contour_sprite = arcade.SpriteSolidColor(
-                    width=int(self.tile_size * 3.5),
-                    height=int(self.tile_size * 3.5),
-                    color=color_rgb + (128,))
+                    width=int(self.tile_size * size_multiplier),
+                    height=int(self.tile_size * size_multiplier),
+                    color=color_rgb + (alpha,))
+
                 contour_sprite.center_x, contour_sprite.center_y = \
                     self._get_pixel_coordinates(node.x_coordinate,
                                                 node.y_coordinate)
