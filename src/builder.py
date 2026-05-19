@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/07 08:28:33 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/18 10:58:21 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/19 15:13:22 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -140,21 +140,23 @@ class TimeGraphBuilder:
             return 0
 
         if edge.destination.hub_name == self.flight_network.exit_node:
-            return 4
+            return 5
 
         is_transit = edge.destination.hub_name not in self.flight_network.nodes
         is_wait = edge.origin.hub_name == edge.destination.hub_name
 
         if is_transit:
-            return 2
-
-        dest_zone = (self.flight_network.nodes[edge.destination.hub_name]
-                     .zone_type)
-
-        if not is_wait and dest_zone == ZoneType.PRIORITY:
             return 3
 
-        if not is_wait:
+        dest_zone = None
+        if not is_wait and not is_transit:
+            dest_zone = self.flight_network.nodes[
+                edge.destination.hub_name].zone_type
+
+        if not is_wait and dest_zone == ZoneType.PRIORITY:
+            return 4
+
+        if is_wait:
             return 2
 
         return 1
