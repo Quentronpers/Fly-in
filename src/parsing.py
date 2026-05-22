@@ -6,7 +6,7 @@
 #  By: qdecross <qdecross@student.42.fr>         +#+  +:+       +#+         #
 #                                              +#+#+#+#+#+   +#+            #
 #  Created: 2026/05/04 13:18:05 by qdecross        #+#    #+#               #
-#  Updated: 2026/05/19 15:06:41 by qdecross        ###   ########.fr        #
+#  Updated: 2026/05/19 15:37:16 by qdecross        ###   ########.fr        #
 #                                                                           #
 # ************************************************************************* #
 
@@ -59,7 +59,7 @@ class MapNode(BaseModel):
     @classmethod
     def validate_max_drone(cls, value: Optional[int]) -> Optional[int]:
         """Ensure max_drone is a non-negative integer if provided."""
-        if value is not None and value < 0:
+        if value is not None and value <= 0:
             raise ValueError("max_drone must be a non-negative integer.")
         return value
 
@@ -129,8 +129,8 @@ class MapParser():
                 first_line_found = False
                 for line in file:
                     line_num += 1
-                    clean_line = line.strip()
-                    if not clean_line or clean_line.startswith("#"):
+                    clean_line = line.split("#")[0].strip()
+                    if not clean_line:
                         continue
 
                     if not first_line_found:
