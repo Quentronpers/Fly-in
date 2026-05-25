@@ -51,7 +51,8 @@ class Formatter():
                 if all(turn >= len(p) or p[turn].hub_name
                        == target_hub for p in self.solver.paths):
                     break
-            final_output.append(" ".join(current_turn))
+            if current_turn:
+                final_output.append(" ".join(current_turn))
             turn += 1
 
         return final_output

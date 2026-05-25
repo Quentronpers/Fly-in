@@ -156,7 +156,7 @@ class TimeGraphBuilder:
         if not is_wait and dest_zone == ZoneType.PRIORITY:
             return 4
 
-        if is_wait:
+        if not is_wait:
             return 2
-
-        return 1
+        if is_wait:
+            return 1

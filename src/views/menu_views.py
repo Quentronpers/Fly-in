@@ -361,24 +361,36 @@ class MapSelectionView(arcade.View):
 
             formatter = Formatter(solver)
             final_output = formatter.drones_to_turns()
+            total_turns = len(final_output)
 
-            def transition_to_credits(total_turns: int, num_drones: int,
-                                      final_output: list[str]) -> None:
-                print("\n" + "="*30)
-                print("     WARTHOG MOVEMENT LOG     ")
-                print("="*30)
-                print(f"Total Warthogs Deployed: {num_drones}" +
-                      f" | Total Turns to Evacuation: {total_turns}")
-                print("="*30)
-                for line in final_output:
-                    print(line)
-                print("="*30 + "\n")
-                self.window.show_view(CreditView(total_turns, num_drones,
-                                                 final_output))
+            print("==========================================================")
+            print("                    WARTHOG MOVEMENT LOG                  ")
+            print("==========================================================")
+            print(f"Total Warthogs Deployed: {parser.drone_number} "
+                  f"| Total Turns to Evacuation: {total_turns}")
+            print("==========================================================")
+            for turn_log in final_output:
+                print(turn_log)
+            print("==========================================================")
+
+            def transition_to_credits(total_turns: int = 0,
+                                      num_drones: int = 0,
+                                      final_output_param: list[str]
+                                      | None = None
+                                      ) -> None:
+                safe_output = final_output_param if final_output_param is \
+                    not None else final_output
+                safe_drones = parser.drone_number if parser.drone_number \
+                    is not None else 0
+                credit_view = CreditView(total_turns,
+                                         safe_drones,
+                                         safe_output)
+                self.window.show_view(credit_view)
 
             sim_view = SimulationView(network, solver.paths,
                                       final_output,
                                       transition_to_credits)
+
             self.window.show_view(sim_view)
             sim_view.on_resize(self.window.width, self.window.height)
         except ValueError as e:
