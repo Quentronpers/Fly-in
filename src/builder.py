@@ -54,6 +54,10 @@ class TimeGraphBuilder:
                 else:
                     capacity = physical_node.max_drone \
                         if physical_node.max_drone else 1
+                if hub_name == self.flight_network.exit_node:
+                    current_node.max_capacity = "∞"
+                else:
+                    current_node.max_capacity = str(capacity)
 
                 time_graph.add_edge(current_node, next_node, capacity)
 
@@ -78,6 +82,7 @@ class TimeGraphBuilder:
                         connection_name = f"{origin}-{destination}"
 
                         transit_node = TemporalNode(connection_name, turn + 1)
+                        transit_node.max_capacity = str(link_capacity)
                         transit_node.name = (f"transit_{origin}_to_"
                                              f"{destination}_T{turn + 1}")
                         time_graph.nodes[transit_node.name] = transit_node

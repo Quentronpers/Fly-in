@@ -28,6 +28,7 @@ class TemporalNode():
         self.turn: int = turn
         self.name: str = f"{hub_name}_T{turn}"
         self.edges: list['TemporalEdge'] = []
+        self.max_capacity: str = "1"
 
     def __repr__(self) -> str:
         """Return the string representation of the node."""
